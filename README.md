@@ -1,0 +1,28 @@
+# sling
+sling is an airdrop style cli tool for sending files from  client to server,with the receiver's approval,
+ and verifying the transferred file with a sha-256 fingerprint.
+
+## How it works
+1. Client connects to server
+2. Server asks whether to accept the file
+3. Client sends sha-256 fingerprint and file to server
+4. Server compares the sha-256 fingerprint to its own to verify the file contents.
+
+## How to run
+Create a file to send, type some text
+in it and save.
+
+```bash
+nano send.txt
+```
+
+Open a terminal and start the server.
+```bash
+python3 main.py
+```
+
+Open a second terminal and start the client, and type
+'y' in the server terminal.
+```bash
+python3 client.py 
+```
