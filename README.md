@@ -8,6 +8,7 @@ sling is an airdrop style cli tool for sending files from  client to server,with
 3. Server asks the destination to save the file to or saves to  ~/Downloads if no input is given
 4. Client sends sha-256 fingerprint and file to server
 5. Server compares the sha-256 fingerprint to its own to verify the file contents.
+6. Client asks if user wants to send more files. If yes, repeats steps 2-5, if no, client closes the connection.
 
 ## How to run
 Create a file to send, type some text

@@ -1,5 +1,5 @@
 import socket
-import pathlib
+from pathlib import Path
 import hashlib
 import sys
 
@@ -13,55 +13,65 @@ server_object.listen(1) # Wait for client connection
 conn, addr = server_object.accept() # Establish connection with client
 
 print("Got connection from", addr)
-received_file_name = conn.recv(100)
-received_file_name = received_file_name.decode('utf-8')
-received_file = received_file_name.strip()
-file_accept = input(f"Accept {received_file}? (y/n)")
-conn.sendall(file_accept.encode('utf-8'))
-if file_accept.lower() == "y":
-    destination = input("Where do you want to save?")
-    if not destination:
-        destination = str(pathlib.Path.home())+"/Downloads"
-    received_file = destination+"/"+received_file
-    file = open(received_file, "wb")
-    print("Receiving...")
-    fingerprint = conn.recv(32)
-    while True:
-        data = conn.recv(1024)
-        file.write(data)
-        if not data:
-            print("Done Receiving.")
-            file.close()
+while True:
+    file_received_path = None
+    try:
+        received_file_name = conn.recv(100)
+        if received_file_name == b'':
             break
-    file_received = open(received_file, "rb").read()
-    expected_file = hashlib.sha256(file_received).digest()
-    if fingerprint == expected_file:
-        print("Verified.")
-    else:
-        print("Corrupted File.")
+        received_file_name = received_file_name.decode('utf-8')
+        received_file = received_file_name.strip()
+        file_accept = input(f"Accept {received_file}? (y/n)")
+        conn.sendall(file_accept.encode('utf-8'))
+        if file_accept.lower() == "y":
+            destination = input("Where do you want to save?")
+            if not destination:
+                destination = str(Path.home())+"/Downloads"
+            received_file = destination+"/"+received_file
+            with open(received_file, "wb") as file:
+                file_received_path = received_file
+                print("Receiving...")
+                file_size = conn.recv(100)
+                if file_size == b'':
+                    print(f"Client {addr} disconnected.")
+                    Path(file_received_path).unlink()
+                    break
+                else:
+                    file_size = int(file_size.decode('utf-8').strip())
+                bytes_left = file_size
+                fingerprint = conn.recv(32)
+                while bytes_left != 0:
+                    data = conn.recv(min(1024, bytes_left))
+                    file.write(data)
+                    if not data:
+                        break
+                    bytes_left -= len(data)
+                if bytes_left:
+                    print(f"Client {addr} disconnected.")
+                    Path(file_received_path).unlink()
+                    break
 
-else:
-    print("Done.")
-conn.send(b"Thank you for connecting.")
-# conn.shutdown(2)
+                print("Done Receiving.")
+                file.close()
+                file_received = open(received_file, "rb").read()
+                expected_file = hashlib.sha256(file_received).digest()
+                if fingerprint == expected_file:
+                    print("Verified.")
+                else:
+                    print("Corrupted File.")
+
+        else:
+            print("Done.")
+
+    except ConnectionResetError:
+        print(f"Client {addr} disconnected before the transfer finished.")
+        if file_received_path:
+            Path(file_received_path).unlink()
+        break
+
 conn.close()
 server_object.close()
 
-
-
-
-#     print("SERVER CONNECTED TO CLIENT")
-#
-#     connection_object.send(b"type the message")
-#
-#     data_receive = connection_object.recv(1024)
-#
-#     while data_receive != b'stop' and data_receive != b'':
-#         print("{}: {}".format("CLIENT MESSAGE: ", data_receive.decode('utf-8')))
-#         server_input = random.choice(string.ascii_letters)
-#         connection_object.send(server_input.encode('utf-8'))
-#         data_receive = connection_object.recv(1024)
-#         print(data_receive)
 
 
 
