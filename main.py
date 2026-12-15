@@ -1,6 +1,7 @@
 import socket
 import pathlib
 import hashlib
+import sys
 
 # Create a host object
 server_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
@@ -10,12 +11,19 @@ port = 5555 # Reserve a port
 server_object.bind((host, port)) # Bind to the port
 server_object.listen(1) # Wait for client connection
 conn, addr = server_object.accept() # Establish connection with client
+
 print("Got connection from", addr)
-file_name = "received.txt"
-file_accept = input(f"Accept {file_name}? (y/n)")
+received_file_name = conn.recv(100)
+received_file_name = received_file_name.decode('utf-8')
+received_file = received_file_name.strip()
+file_accept = input(f"Accept {received_file}? (y/n)")
 conn.sendall(file_accept.encode('utf-8'))
 if file_accept.lower() == "y":
-    file = open(file_name, "wb")
+    destination = input("Where do you want to save?")
+    if not destination:
+        destination = str(pathlib.Path.home())+"/Downloads"
+    received_file = destination+"/"+received_file
+    file = open(received_file, "wb")
     print("Receiving...")
     fingerprint = conn.recv(32)
     while True:
@@ -25,7 +33,7 @@ if file_accept.lower() == "y":
             print("Done Receiving.")
             file.close()
             break
-    file_received = open(file_name, "rb").read()
+    file_received = open(received_file, "rb").read()
     expected_file = hashlib.sha256(file_received).digest()
     if fingerprint == expected_file:
         print("Verified.")
