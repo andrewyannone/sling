@@ -5,8 +5,9 @@ sling is an airdrop style cli tool for sending files from  client to server,with
 ## How it works
 1. Client connects to server
 2. Server asks whether to accept the file
-3. Client sends sha-256 fingerprint and file to server
-4. Server compares the sha-256 fingerprint to its own to verify the file contents.
+3. Server asks the destination to save the file to or saves to  ~/Downloads if no input is given
+4. Client sends sha-256 fingerprint and file to server
+5. Server compares the sha-256 fingerprint to its own to verify the file contents.
 
 ## How to run
 Create a file to send, type some text
@@ -24,5 +25,5 @@ python3 main.py
 Open a second terminal and start the client, and type
 'y' in the server terminal.
 ```bash
-python3 client.py 
+python3 client.py <server address> <file>
 ```
