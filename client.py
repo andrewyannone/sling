@@ -1,3 +1,10 @@
+"""Sends a file to a server.
+
+Sends a request to a server, waits for an approval,
+and sends the file to the Server along with a sha-256 fingerprint
+to allow the server to verify the file. Then asks the user if they
+want to send more files and repeats the steps if yes.
+"""
 import hashlib
 import socket
 import sys
@@ -14,7 +21,7 @@ print("File: ", sys.argv[2])
 while True:
     file_name_sent = Path(file_name).name.encode("utf-8").ljust(100)
     client_object.sendall(file_name_sent)
-    with open(file_name, "rb") as file:
+    with Path(file_name).open("rb") as file:
         data_receive = client_object.recv(1024)
         user_accept = data_receive.decode("utf-8")
         if user_accept.lower() == "y":

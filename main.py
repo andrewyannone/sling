@@ -1,3 +1,9 @@
+"""Receives a file from a client.
+
+Receives a request to send a file from a client, allows the user to approve
+or deny the request, and if approved, receives the file and verifies it with a
+sha-256 fingerprint.
+"""
 import hashlib
 import socket
 from pathlib import Path
@@ -27,7 +33,7 @@ while True:
             if not destination:
                 destination = str(Path.home()) + "/Downloads"
             received_file = destination + "/" + received_file
-            with open(received_file, "wb") as file:
+            with Path(received_file).open("wb") as file:
                 file_received_path = received_file
                 print("Receiving...")
                 file_size = conn.recv(100)
@@ -51,7 +57,7 @@ while True:
                     break
 
             print("Done Receiving.")
-            with open(received_file, "rb") as file_received:
+            with Path(received_file).open("rb") as file_received:
                 expected_file = hashlib.sha256(file_received.read()).digest()
                 if fingerprint == expected_file:
                     print("Verified.")
