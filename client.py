@@ -14,21 +14,20 @@ print("File: ", sys.argv[2])
 while True:
     file_name_sent = Path(file_name).name.encode("utf-8").ljust(100)
     client_object.sendall(file_name_sent)
-    file = open(file_name, "rb")
-    data_receive = client_object.recv(1024)
-    user_accept = data_receive.decode("utf-8")
-    if user_accept.lower() == "y":
-        data_receive = file.read()
-        len_file = str(len(data_receive)).ljust(100).encode("utf-8")
-        client_object.sendall(len_file)
-        print("Sending...")
-        sha_file = hashlib.sha256(data_receive)
-        client_object.sendall(sha_file.digest())
-        client_object.sendfile(file)
-        file.close()
+    with open(file_name, "rb") as file:
+        data_receive = client_object.recv(1024)
+        user_accept = data_receive.decode("utf-8")
+        if user_accept.lower() == "y":
+            data_receive = file.read()
+            len_file = str(len(data_receive)).ljust(100).encode("utf-8")
+            client_object.sendall(len_file)
+            print("Sending...")
+            sha_file = hashlib.sha256(data_receive)
+            client_object.sendall(sha_file.digest())
+            client_object.sendfile(file)
 
-    else:
-        print("File Denied.")
+        else:
+            print("File Denied.")
     more_files = input("Send more files? (y/n)")
     if more_files.lower() == "n":
         break
