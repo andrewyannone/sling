@@ -25,21 +25,21 @@ while True:
             input("File does not exist. Enter a new file name. "),
         ).expanduser()
         continue
-    # Only the name, not the folders, padded to the 100 bytes the server reads.
+    # Basename only, space-padded to 100 bytes.
     file_name_sent = file_name.name.encode("utf-8").ljust(100)
     client_object.sendall(file_name_sent)
     with file_name.open("rb") as file:
         data_receive = client_object.recv(1024)
         user_accept = data_receive.decode("utf-8")
         if user_accept.lower() == "y":
-            # The whole file is read to get its size and fingerprint.
+            # Read into memory to get the size and digest.
             data_receive = file.read()
             len_file = str(len(data_receive)).ljust(100).encode("utf-8")
             client_object.sendall(len_file)
             print("Sending...")
             sha_file = hashlib.sha256(data_receive)
             client_object.sendall(sha_file.digest())
-            # sendfile() starts from the beginning of the file, even after read().
+            # sendfile() starts at offset 0, regardless of the read() above.
             client_object.sendfile(file)
 
         else:
