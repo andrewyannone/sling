@@ -5,6 +5,7 @@ and sends the file to the Server along with a sha-256 fingerprint
 to allow the server to verify the file. Then asks the user if they
 want to send more files and repeats the steps if yes.
 """
+
 import hashlib
 import socket
 import sys
@@ -12,7 +13,7 @@ from pathlib import Path
 
 client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
 host = sys.argv[1]
-file_name = Path(sys.argv[2])
+file_name = Path(sys.argv[2]).expanduser()
 port = 5555
 client_object.connect((host, port))
 print("CLIENT CONNECTED TO SERVER")
@@ -20,7 +21,9 @@ print("Server Address: ", host)
 print("File: ", file_name)
 while True:
     if not file_name.is_file():
-        file_name = Path(input("File does not exist. Enter a new file name. "))
+        file_name = Path(
+            input("File does not exist. Enter a new file name. "),
+        ).expanduser()
         continue
     # Only the name, not the folders, padded to the 100 bytes the server reads.
     file_name_sent = file_name.name.encode("utf-8").ljust(100)
@@ -45,6 +48,6 @@ while True:
     if more_files.lower() == "n":
         break
     else:
-        file_name = Path(input("What file do you want to send next?"))
+        file_name = Path(input("What file do you want to send next?")).expanduser()
 print("Done Sending.")
 client_object.close()

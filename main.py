@@ -39,7 +39,7 @@ while True:
             destination = input("Where do you want to save?")
             if not destination:
                 destination = str(Path.home()) + "/Downloads"
-            received_file = destination + "/" + received_file
+            received_file = Path(destination).expanduser()/received_file
             with Path(received_file).open("wb") as file:
                 file_received_path = received_file
                 print("Receiving...")
