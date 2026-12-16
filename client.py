@@ -30,6 +30,9 @@ while True:
     client_object.sendall(file_name_sent)
     with file_name.open("rb") as file:
         data_receive = client_object.recv(1024)
+        if data_receive == b"":
+            print("Server disconnected.")
+            break
         user_accept = data_receive.decode("utf-8")
         if user_accept.lower() == "y":
             # Read into memory to get the size and digest.

@@ -13,13 +13,15 @@ from pathlib import Path
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
 
 server_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
+server_object.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 # Bind to the hostname so other machines on the network can connect.
 host = socket.gethostname()
 port = 5555  # must match client.py
 server_object.bind((host, port))
 server_object.listen(1)
 # Serve one client at a time.
-while True:
+server_active = True
+while server_active:
     conn, addr = server_object.accept()
     print("Got connection from", addr)
     while True:
@@ -31,7 +33,10 @@ while True:
                 break
             received_file_name = received_file_name.decode("utf-8")
             received_file = received_file_name.strip()  # strip padding
-            file_accept = input(f"Accept {received_file}? (y/n)")
+            file_accept = input(f"Accept {received_file}? (y/n/q)")
+            if file_accept.lower() == "q":
+                server_active = False
+                break
             conn.sendall(file_accept.encode("utf-8"))
             if file_accept.lower() == "y":
                 destination = input("Where do you want to save?")
