@@ -4,4 +4,10 @@ from pathlib import Path
 
 def expand_path(typed_path: str) -> Path:
     """Convert a typed path to an expanded Path object."""
-    return Path(typed_path).expanduser()
+    try:
+        return Path(typed_path).expanduser()
+    except RuntimeError:
+        typed_path_user = typed_path.split("/", maxsplit=1)[0][1:]
+        print(f'No user called "{typed_path_user}".')
+        print(f'Did you mean {typed_path.replace("~","~/",1)}?')
+        return Path(typed_path)

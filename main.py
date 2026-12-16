@@ -9,6 +9,8 @@ import hashlib
 import socket
 from pathlib import Path
 
+from paths import expand_path
+
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
 
@@ -43,7 +45,7 @@ try:
                     destination = input("Where do you want to save?")
                     if not destination:
                         destination = str(Path.home()) + "/Downloads"
-                    received_file = Path(destination).expanduser() / received_file
+                    received_file = expand_path(destination) / received_file
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
                         print("Receiving...")
