@@ -25,7 +25,6 @@ while True:
         sha_file = hashlib.sha256(data_receive)
         client_object.sendall(sha_file.digest())
         client_object.sendfile(file)
-        data = file.read(1024)
         file.close()
 
     else:
