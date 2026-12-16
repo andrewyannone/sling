@@ -2,3 +2,5 @@
 .idea/
 received*
 *.txt
+__pycache__/
+
