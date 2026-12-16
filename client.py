@@ -19,18 +19,21 @@ print("CLIENT CONNECTED TO SERVER")
 print("Server Address: ", sys.argv[1])
 print("File: ", sys.argv[2])
 while True:
+    # Only the name, not the folders, padded to the 100 bytes the server reads.
     file_name_sent = Path(file_name).name.encode("utf-8").ljust(100)
     client_object.sendall(file_name_sent)
     with Path(file_name).open("rb") as file:
         data_receive = client_object.recv(1024)
         user_accept = data_receive.decode("utf-8")
         if user_accept.lower() == "y":
+            # The whole file is read to get its size and fingerprint.
             data_receive = file.read()
             len_file = str(len(data_receive)).ljust(100).encode("utf-8")
             client_object.sendall(len_file)
             print("Sending...")
             sha_file = hashlib.sha256(data_receive)
             client_object.sendall(sha_file.digest())
+            # sendfile() starts from the beginning of the file, even after read().
             client_object.sendfile(file)
 
         else:
