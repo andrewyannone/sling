@@ -50,10 +50,9 @@ while True:
                     Path(file_received_path).unlink()
                     break
 
-                print("Done Receiving.")
-                file.close()
-                file_received = open(received_file, "rb").read()
-                expected_file = hashlib.sha256(file_received).digest()
+            print("Done Receiving.")
+            with open(received_file, "rb") as file_received:
+                expected_file = hashlib.sha256(file_received.read()).digest()
                 if fingerprint == expected_file:
                     print("Verified.")
                 else:
