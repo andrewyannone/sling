@@ -1,43 +1,42 @@
+import hashlib
 import socket
 from pathlib import Path
-import hashlib
-import sys
 
 # Create a host object
 server_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
 
-host = socket.gethostname() # Get local machine name
-port = 5555 # Reserve a port
-server_object.bind((host, port)) # Bind to the port
-server_object.listen(1) # Wait for client connection
-conn, addr = server_object.accept() # Establish connection with client
+host = socket.gethostname()  # Get local machine name
+port = 5555  # Reserve a port
+server_object.bind((host, port))  # Bind to the port
+server_object.listen(1)  # Wait for client connection
+conn, addr = server_object.accept()  # Establish connection with client
 
 print("Got connection from", addr)
 while True:
     file_received_path = None
     try:
         received_file_name = conn.recv(100)
-        if received_file_name == b'':
+        if received_file_name == b"":
             break
-        received_file_name = received_file_name.decode('utf-8')
+        received_file_name = received_file_name.decode("utf-8")
         received_file = received_file_name.strip()
         file_accept = input(f"Accept {received_file}? (y/n)")
-        conn.sendall(file_accept.encode('utf-8'))
+        conn.sendall(file_accept.encode("utf-8"))
         if file_accept.lower() == "y":
             destination = input("Where do you want to save?")
             if not destination:
-                destination = str(Path.home())+"/Downloads"
-            received_file = destination+"/"+received_file
+                destination = str(Path.home()) + "/Downloads"
+            received_file = destination + "/" + received_file
             with open(received_file, "wb") as file:
                 file_received_path = received_file
                 print("Receiving...")
                 file_size = conn.recv(100)
-                if file_size == b'':
+                if file_size == b"":
                     print(f"Client {addr} disconnected.")
                     Path(file_received_path).unlink()
                     break
                 else:
-                    file_size = int(file_size.decode('utf-8').strip())
+                    file_size = int(file_size.decode("utf-8").strip())
                 bytes_left = file_size
                 fingerprint = conn.recv(32)
                 while bytes_left != 0:
@@ -71,8 +70,3 @@ while True:
 
 conn.close()
 server_object.close()
-
-
-
-
-
