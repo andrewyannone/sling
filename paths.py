@@ -11,3 +11,9 @@ def expand_path(typed_path: str) -> Path:
         print(f'No user called "{typed_path_user}".')
         print(f'Did you mean {typed_path.replace("~","~/",1)}?')
         return Path(typed_path)
+
+def folder_path(typed_path: str) -> Path:
+    """Convert a typed path to the correct Path format."""
+    if not typed_path:
+        typed_path = str(Path.home()) + "/Downloads"
+    return expand_path(typed_path)

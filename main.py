@@ -9,7 +9,7 @@ import hashlib
 import socket
 from pathlib import Path
 
-from paths import expand_path
+from paths import folder_path
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -42,15 +42,12 @@ try:
                     break
                 conn.sendall(file_accept.encode("utf-8"))
                 if file_accept.lower() == "y":
-                    destination = input("Where do you want to save?")
-                    if not destination:
-                        destination = str(Path.home()) + "/Downloads"
-                    destination = expand_path(destination)
+                    destination = folder_path(input("Where do you want to save?"))
                     while not destination.is_dir():
-                        destination = expand_path(
+                        destination = folder_path(
                             input("Folder does not exist. Enter a new folder name. "),
                         )
-                    received_file = expand_path(destination) / received_file
+                    received_file = destination / received_file
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
                         print("Receiving...")
