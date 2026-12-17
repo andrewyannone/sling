@@ -9,6 +9,7 @@ import hashlib
 import socket
 from pathlib import Path
 
+from network import recv_exactly
 from paths import folder_path, safe_name
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
@@ -30,7 +31,7 @@ try:
         while True:
             file_received_path = None
             try:
-                received_file_name = conn.recv(100)
+                received_file_name = recv_exactly(conn, 100)
                 # Client closed the connection.
                 if received_file_name == b"":
                     break
@@ -51,7 +52,7 @@ try:
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
                         print("Receiving...")
-                        file_size = conn.recv(100)
+                        file_size = recv_exactly(conn, 100)
                         if file_size == b"":
                             print(f"Client {addr} disconnected.")
                             Path(file_received_path).unlink()
@@ -59,10 +60,10 @@ try:
                         else:
                             file_size = int(file_size.decode("utf-8").strip())
                         bytes_left = file_size
-                        fingerprint = conn.recv(32)
+                        fingerprint = recv_exactly(conn, 32)
                         # Read only file_size bytes; the rest is the next file's.
                         while bytes_left != 0:
-                            data = conn.recv(min(1024, bytes_left))
+                            data = recv_exactly(conn,(min(1024, bytes_left)))
                             file.write(data)
                             if not data:
                                 break
