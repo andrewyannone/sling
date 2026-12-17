@@ -21,3 +21,13 @@ def folder_path(typed_path: str) -> Path:
 def safe_name(received_name: str) -> str:
     """Return a file name without any folders attached."""
     return Path(received_name).name
+
+def unique_path(path: Path) -> Path:
+    """Return the path, or a numbered version of it, that does not exist yet."""
+    original_received_file = path
+    duplicate_file = 2
+    while path.exists():
+        new_stem = f"{original_received_file.stem}({duplicate_file})"
+        path = original_received_file.with_stem(new_stem)
+        duplicate_file += 1
+    return path

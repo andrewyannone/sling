@@ -10,7 +10,7 @@ import socket
 from pathlib import Path
 
 from network import recv_exactly
-from paths import folder_path, safe_name
+from paths import folder_path, safe_name, unique_path
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -49,12 +49,7 @@ try:
                             input("Folder does not exist. Enter a new folder name. "),
                         )
                     received_file = destination / received_file
-                    original_received_file = received_file
-                    duplicate_file = 2
-                    while received_file.exists():
-                        new_stem = f"{original_received_file.stem}({duplicate_file})"
-                        received_file = original_received_file.with_stem(new_stem)
-                        duplicate_file += 1
+                    received_file = unique_path(received_file)
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
                         print("Receiving...")
