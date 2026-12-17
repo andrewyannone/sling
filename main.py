@@ -45,6 +45,11 @@ try:
                     destination = input("Where do you want to save?")
                     if not destination:
                         destination = str(Path.home()) + "/Downloads"
+                    destination = expand_path(destination)
+                    while not destination.is_dir():
+                        destination = expand_path(
+                            input("Folder does not exist. Enter a new folder name. "),
+                        )
                     received_file = expand_path(destination) / received_file
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
