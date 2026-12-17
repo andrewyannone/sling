@@ -17,3 +17,7 @@ def folder_path(typed_path: str) -> Path:
     if not typed_path:
         typed_path = str(Path.home()) + "/Downloads"
     return expand_path(typed_path)
+
+def safe_name(received_name: str) -> str:
+    """Return a file name without any folders attached."""
+    return Path(received_name).name

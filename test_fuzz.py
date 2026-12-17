@@ -1,5 +1,7 @@
+from hypothesis import given
+from hypothesis import strategies as st
+
 import paths
-from hypothesis import given, strategies as st
 
 
 @given(typed_path=st.text())

@@ -9,7 +9,7 @@ import hashlib
 import socket
 from pathlib import Path
 
-from paths import folder_path
+from paths import folder_path, safe_name
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -35,7 +35,7 @@ try:
                 if received_file_name == b"":
                     break
                 received_file_name = received_file_name.decode("utf-8")
-                received_file = received_file_name.strip()  # strip padding
+                received_file = safe_name(received_file_name.strip())  # strip padding
                 file_accept = input(f"Accept {received_file}? (y/n/q)")
                 if file_accept.lower() == "q":
                     server_active = False
