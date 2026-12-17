@@ -1,4 +1,4 @@
-from paths import expand_path
+from paths import expand_path, folder_path
 from pathlib import Path
 
 def test_path_without_tilde_stays_the_same():
@@ -6,3 +6,12 @@ def test_path_without_tilde_stays_the_same():
 
 def test_path_with_tilde_expands_path():
     assert expand_path("~/test.txt") == Path.home()/"test.txt"
+
+def test_path_with_empty_text_gives_downloads():
+    assert folder_path("") == Path.home() / "Downloads"
+
+def test_path_with_tilde_gives_home_folder():
+    assert folder_path("~/out") == Path.home() / "out"
+
+def test_plain_folder_stays_the_same():
+    assert folder_path("photos") == Path("photos")
