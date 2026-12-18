@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from paths import (
+    contained_path,
     existing_file,
     existing_folder,
     expand_path,
@@ -56,4 +57,8 @@ def test_existing_folder_reasks_folder_name(tmp_path: Path,
     monkeypatch.setattr("builtins.input", lambda _:str(test_folder))
     result = existing_folder(tmp_path / "failed")
     assert result == test_folder
+
+def test_contained_path_rejects_parent(tmp_path: Path):
+    with pytest.raises(ValueError, match="outside"):
+        contained_path(tmp_path, "..")
 

@@ -45,3 +45,13 @@ def existing_folder(folder_name: Path) -> Path:
         folder_name = folder_path(
             input("Folder does not exist. Enter a new folder name. "))
     return folder_name
+
+def contained_path(destination_folder: Path,
+                   received_name: str) -> Path:
+    """Return the save path, or raise ValueError if it escapes."""
+    destination_folder = destination_folder.resolve()
+    target = (destination_folder/received_name).resolve()
+    if target.parent != destination_folder:
+        msg = "File name points outside the destination."
+        raise ValueError(msg)
+    return target
