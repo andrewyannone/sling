@@ -31,3 +31,10 @@ def unique_path(path: Path) -> Path:
         path = original_received_file.with_stem(new_stem)
         duplicate_file += 1
     return path
+
+def existing_file(file_name: Path) -> Path:
+    """Return a file name that exists."""
+    while not file_name.is_file():
+        file_name = expand_path(
+        input("File does not exist. Enter a new file name. "))
+    return file_name

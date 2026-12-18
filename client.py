@@ -10,7 +10,7 @@ import hashlib
 import socket
 import sys
 
-from paths import expand_path
+from paths import existing_file, expand_path
 
 client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
 host = sys.argv[1]
@@ -21,11 +21,7 @@ print("CLIENT CONNECTED TO SERVER")
 print("Server Address: ", host)
 print("File: ", file_name)
 while True:
-    if not file_name.is_file():
-        file_name = expand_path(
-            input("File does not exist. Enter a new file name. "),
-        )
-        continue
+    file_name = existing_file(file_name)
     # Basename only, space-padded to 100 bytes.
     file_name_sent = file_name.name.encode("utf-8").ljust(100)
     client_object.sendall(file_name_sent)

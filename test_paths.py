@@ -1,6 +1,8 @@
 from pathlib import Path
 
-from paths import expand_path, folder_path, safe_name, unique_path
+import pytest
+
+from paths import existing_file, expand_path, folder_path, safe_name, unique_path
 
 
 def test_path_without_tilde_stays_the_same():
@@ -31,3 +33,11 @@ def test_unique_path_skips_taken_numbers(tmp_path: Path):
     (tmp_path / "test(2).txt").write_text("Test")
     result = unique_path(tmp_path / "test.txt")
     assert result == tmp_path / "test(3).txt"
+
+def test_existing_file_reasks_file_name(tmp_path: Path,
+                                        monkeypatch: pytest.MonkeyPatch):
+    test_file = tmp_path / "test.txt"
+    test_file.write_text("Test")
+    monkeypatch.setattr("builtins.input", lambda _:str(test_file))
+    result = existing_file(tmp_path / "failed.txt")
+    assert result == test_file
