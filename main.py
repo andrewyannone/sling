@@ -41,7 +41,7 @@ try:
                 received_file = safe_name(received_file_name.strip())  # strip padding
                 file_accept = questionary.select(f"Accept {received_file}?", choices=[
                     "Accept", "Decline", "Quit"]).ask()
-                if file_accept == "Quit":
+                if file_accept == "Quit" or file_accept is None:
                     server_active = False
                     break
                 conn.sendall(file_accept.encode("utf-8"))

@@ -48,7 +48,7 @@ while True:
             print(f"File denied by {host}.")
     more_files = questionary.select("Anything else to send?", choices=[
         "Send more files", "Finish"]).ask()
-    if more_files == "Finish":
+    if more_files == "Finish" or more_files is None:
         break
     else:
         file_name = expand_path(input("What file do you want to send next?"))
