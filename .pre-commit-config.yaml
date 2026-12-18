@@ -1,21 +1,18 @@
 repos:
-  # Ruff publishes its own hook, so pre-commit downloads it for us.
-  # "rev" pins the Ruff version so the check behaves the same every time.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8
     hooks:
       - id: ruff-check
-        # Same rules you run by hand.
+        name: ruff check
+        description: "Lint with every Ruff rule except print and copyright checks"
         args: [--select, ALL, --ignore, "T201,CPY001"]
 
-  # Your own command, not a published hook, so repo is "local".
   - repo: local
     hooks:
       - id: pytest
         name: pytest
-        # Use the project's own Python so it finds your installed packages.
+        description: "Run the full test suite"
         entry: .venv/bin/python -m pytest
         language: system
-        # Run the whole test suite, not just on the files being committed.
         pass_filenames: false
         always_run: true
