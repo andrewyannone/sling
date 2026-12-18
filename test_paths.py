@@ -2,7 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from paths import existing_file, expand_path, folder_path, safe_name, unique_path
+from paths import (
+    existing_file,
+    existing_folder,
+    expand_path,
+    folder_path,
+    safe_name,
+    unique_path,
+)
 
 
 def test_path_without_tilde_stays_the_same():
@@ -41,3 +48,12 @@ def test_existing_file_reasks_file_name(tmp_path: Path,
     monkeypatch.setattr("builtins.input", lambda _:str(test_file))
     result = existing_file(tmp_path / "failed.txt")
     assert result == test_file
+
+def test_existing_folder_reasks_folder_name(tmp_path: Path,
+                                            monkeypatch: pytest.MonkeyPatch):
+    test_folder = tmp_path / "saves"
+    test_folder.mkdir()
+    monkeypatch.setattr("builtins.input", lambda _:str(test_folder))
+    result = existing_folder(tmp_path / "failed")
+    assert result == test_folder
+

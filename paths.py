@@ -38,3 +38,10 @@ def existing_file(file_name: Path) -> Path:
         file_name = expand_path(
         input("File does not exist. Enter a new file name. "))
     return file_name
+
+def existing_folder(folder_name: Path) -> Path:
+    """Return a folder name that exists."""
+    while not folder_name.is_dir():
+        folder_name = folder_path(
+            input("Folder does not exist. Enter a new folder name. "))
+    return folder_name

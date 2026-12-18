@@ -10,7 +10,7 @@ import socket
 from pathlib import Path
 
 from network import recv_exactly
-from paths import folder_path, safe_name, unique_path
+from paths import existing_folder, folder_path, safe_name, unique_path
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -44,10 +44,7 @@ try:
                 conn.sendall(file_accept.encode("utf-8"))
                 if file_accept.lower() == "y":
                     destination = folder_path(input("Where do you want to save?"))
-                    while not destination.is_dir():
-                        destination = folder_path(
-                            input("Folder does not exist. Enter a new folder name. "),
-                        )
+                    destination = existing_folder(destination)
                     received_file = destination / received_file
                     received_file = unique_path(received_file)
                     with Path(received_file).open("wb") as file:
