@@ -1,4 +1,4 @@
-"""Helpers for paths."""
+"""Helper for reading from a connection."""
 import socket
 
 
