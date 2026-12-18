@@ -3,6 +3,9 @@ name = "sling"
 version = "0.1.0"
 requires-python = ">=3.14"
 description = "An airdrop style cli tool for sending files from client to server."
+dependencies = [
+    "questionary",
+]
 
 [tool.ruff.lint.per-file-ignores]
 "test_*.py" = ["S101", "D100", "D103", "ANN201", "TC002"]

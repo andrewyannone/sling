@@ -9,6 +9,8 @@ import hashlib
 import socket
 from pathlib import Path
 
+import questionary
+
 from network import recv_exactly
 from paths import existing_folder, folder_path, safe_name, unique_path
 
@@ -37,12 +39,13 @@ try:
                     break
                 received_file_name = received_file_name.decode("utf-8")
                 received_file = safe_name(received_file_name.strip())  # strip padding
-                file_accept = input(f"Accept {received_file}? (y/n/q)")
-                if file_accept.lower() == "q":
+                file_accept = questionary.select(f"Accept {received_file}?", choices=[
+                    "Accept", "Decline", "Quit"]).ask()
+                if file_accept == "Quit":
                     server_active = False
                     break
                 conn.sendall(file_accept.encode("utf-8"))
-                if file_accept.lower() == "y":
+                if file_accept == "Accept":
                     destination = folder_path(input("Where do you want to save?"))
                     destination = existing_folder(destination)
                     received_file = destination / received_file
@@ -82,7 +85,7 @@ try:
                             print("Corrupted File.")
 
                 else:
-                    print("Done.")
+                    print("File Denied.")
 
             except ConnectionResetError:
                 print(f"Client {addr} disconnected before the transfer finished.")

@@ -10,6 +10,8 @@ import hashlib
 import socket
 import sys
 
+import questionary
+
 from paths import existing_file, expand_path
 
 client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
@@ -31,7 +33,7 @@ while True:
             print("Server disconnected.")
             break
         user_accept = data_receive.decode("utf-8")
-        if user_accept.lower() == "y":
+        if user_accept == "Accept":
             # Read into memory to get the size and digest.
             data_receive = file.read()
             len_file = str(len(data_receive)).ljust(100).encode("utf-8")
@@ -43,9 +45,10 @@ while True:
             client_object.sendfile(file)
 
         else:
-            print("File Denied.")
-    more_files = input("Send more files? (y/n)")
-    if more_files.lower() == "n":
+            print(f"File denied by {host}.")
+    more_files = questionary.select("Anything else to send?", choices=[
+        "Send more files", "Finish"]).ask()
+    if more_files == "Finish":
         break
     else:
         file_name = expand_path(input("What file do you want to send next?"))
