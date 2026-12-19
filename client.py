@@ -6,12 +6,12 @@ to allow the server to verify the file. Then asks the user if they
 want to send more files and repeats the steps if yes.
 """
 
-import hashlib
 import socket
 import sys
 
 import questionary
 
+from hashing import file_size_and_digest
 from paths import existing_file, expand_path
 
 client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
@@ -34,13 +34,11 @@ while True:
             break
         user_accept = data_receive.decode("utf-8")
         if user_accept == "Accept":
-            # Read into memory to get the size and digest.
-            data_receive = file.read()
-            len_file = str(len(data_receive)).ljust(100).encode("utf-8")
+            file_size, digest = file_size_and_digest(file)
+            len_file = str(file_size).ljust(100).encode("utf-8")
             client_object.sendall(len_file)
             print("Sending...")
-            sha_file = hashlib.sha256(data_receive)
-            client_object.sendall(sha_file.digest())
+            client_object.sendall(digest)
             # sendfile() starts at offset 0, regardless of the read() above.
             client_object.sendfile(file)
 

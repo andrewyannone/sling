@@ -5,12 +5,12 @@ or deny the request, and if approved, receives the file and verifies it with a
 sha-256 fingerprint.
 """
 
-import hashlib
 import socket
 from pathlib import Path
 
 import questionary
 
+from hashing import file_size_and_digest
 from network import recv_exactly
 from paths import contained_path, existing_folder, folder_path, safe_name, unique_path
 
@@ -83,7 +83,7 @@ try:
                     # Verify only after the file is closed and flushed.
                     print("Done Receiving.")
                     with Path(received_file).open("rb") as file_received:
-                        expected_file = hashlib.sha256(file_received.read()).digest()
+                        _, expected_file = file_size_and_digest(file_received)
                         if fingerprint == expected_file:
                             print("Verified.")
                         else:
