@@ -12,7 +12,7 @@ from pathlib import Path
 import questionary
 
 from network import recv_exactly
-from paths import existing_folder, folder_path, safe_name, unique_path
+from paths import contained_path, existing_folder, folder_path, safe_name, unique_path
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -44,12 +44,17 @@ try:
                 if file_accept == "Quit" or file_accept is None:
                     server_active = False
                     break
-                conn.sendall(file_accept.encode("utf-8"))
                 if file_accept == "Accept":
                     destination = folder_path(input("Where do you want to save?"))
                     destination = existing_folder(destination)
-                    received_file = destination / received_file
+                    try:
+                        received_file = contained_path(destination, received_file)
+                    except ValueError as e:
+                        print(f"Transfer declined: {e}")
+                        conn.sendall(b"Decline")
+                        continue
                     received_file = unique_path(received_file)
+                    conn.sendall(file_accept.encode("utf-8"))
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
                         print("Receiving...")
@@ -86,6 +91,7 @@ try:
 
                 else:
                     print("File Denied.")
+                    conn.sendall(file_accept.encode("utf-8"))
 
             except ConnectionResetError:
                 print(f"Client {addr} disconnected before the transfer finished.")
