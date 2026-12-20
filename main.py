@@ -84,10 +84,11 @@ try:
                     print("Done Receiving.")
                     with Path(received_file).open("rb") as file_received:
                         _, expected_file = file_size_and_digest(file_received)
-                        if fingerprint == expected_file:
-                            print("Verified.")
-                        else:
-                            print("Corrupted File.")
+                    if fingerprint == expected_file:
+                        print("Verified.")
+                    else:
+                        print("Corrupted File.")
+                        Path(file_received_path).unlink()
 
                 else:
                     print("File Denied.")
