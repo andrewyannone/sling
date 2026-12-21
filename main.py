@@ -39,8 +39,9 @@ try:
                     break
                 received_file_name = received_file_name.decode("utf-8")
                 received_file = safe_name(received_file_name.strip())  # strip padding
-                file_accept = questionary.select(f"Accept {received_file}?", choices=[
-                    "Accept", "Decline", "Quit"]).ask()
+                file_accept = questionary.select(
+                    f"Accept {received_file}?", choices=["Accept", "Decline", "Quit"],
+                ).ask()
                 if file_accept == "Quit" or file_accept is None:
                     server_active = False
                     break
@@ -69,7 +70,7 @@ try:
                         fingerprint = recv_exactly(conn, 32)
                         # Read only file_size bytes; the rest is the next file's.
                         while bytes_left != 0:
-                            data = recv_exactly(conn,(min(1024, bytes_left)))
+                            data = recv_exactly(conn, (min(1024, bytes_left)))
                             file.write(data)
                             if not data:
                                 break
@@ -86,9 +87,11 @@ try:
                         _, expected_file = file_size_and_digest(file_received)
                     if fingerprint == expected_file:
                         print("Verified.")
+                        conn.sendall(b"1")
                     else:
                         print("Corrupted File.")
                         Path(file_received_path).unlink()
+                        conn.sendall(b"0")
 
                 else:
                     print("File Denied.")

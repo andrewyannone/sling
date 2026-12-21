@@ -12,6 +12,7 @@ import sys
 import questionary
 
 from hashing import file_size_and_digest
+from network import recv_exactly
 from paths import existing_file, expand_path
 
 client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
@@ -41,11 +42,19 @@ while True:
             client_object.sendall(digest)
             # sendfile() starts at offset 0, regardless of the read() above.
             client_object.sendfile(file)
+            verification = recv_exactly(client_object, 1)
+            if verification == b"1":
+                print("File verified by server.")
+            elif verification == b"0":
+                print("File corrupted.")
+            else:
+                print("Unable to verify file: unexpected server response.")
 
         else:
             print(f"File denied by {host}.")
-    more_files = questionary.select("Anything else to send?", choices=[
-        "Send more files", "Finish"]).ask()
+    more_files = questionary.select(
+        "Anything else to send?", choices=["Send more files", "Finish"],
+    ).ask()
     if more_files == "Finish" or more_files is None:
         break
     else:
