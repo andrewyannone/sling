@@ -11,7 +11,7 @@ from pathlib import Path
 import questionary
 
 from hashing import file_size_and_digest
-from network import recv_exactly
+from network import parse_file_size, recv_exactly
 from paths import contained_path, existing_folder, folder_path, safe_name, unique_path
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
@@ -32,15 +32,21 @@ try:
         print("Got connection from", addr)
         while True:
             file_received_path = None
+            transfer_accepted = False
             try:
                 received_file_name = recv_exactly(conn, 100)
                 # Client closed the connection.
                 if received_file_name == b"":
                     break
-                received_file_name = received_file_name.decode("utf-8")
+                try:
+                    received_file_name = received_file_name.decode("utf-8")
+                except UnicodeDecodeError:
+                    print("Invalid filename encoding received.")
+                    break
                 received_file = safe_name(received_file_name.strip())  # strip padding
                 file_accept = questionary.select(
-                    f"Accept {received_file}?", choices=["Accept", "Decline", "Quit"],
+                    f"Accept {received_file}?",
+                    choices=["Accept", "Decline", "Quit"],
                 ).ask()
                 if file_accept == "Quit" or file_accept is None:
                     server_active = False
@@ -52,12 +58,13 @@ try:
                         received_file = contained_path(destination, received_file)
                     except ValueError as e:
                         print(f"Transfer declined: {e}")
-                        conn.sendall(b"Decline")
+                        conn.sendall(b"0")
                         continue
                     received_file = unique_path(received_file)
-                    conn.sendall(file_accept.encode("utf-8"))
                     with Path(received_file).open("wb") as file:
                         file_received_path = received_file
+                        conn.sendall(b"1")
+                        transfer_accepted = True
                         print("Receiving...")
                         file_size = recv_exactly(conn, 100)
                         if file_size == b"":
@@ -65,7 +72,12 @@ try:
                             Path(file_received_path).unlink()
                             break
                         else:
-                            file_size = int(file_size.decode("utf-8").strip())
+                            try:
+                                file_size = parse_file_size(file_size)
+                            except ValueError:
+                                print("Invalid file size received.")
+                                Path(file_received_path).unlink()
+                                break
                         bytes_left = file_size
                         fingerprint = recv_exactly(conn, 32)
                         # Read only file_size bytes; the rest is the next file's.
@@ -87,6 +99,7 @@ try:
                         _, expected_file = file_size_and_digest(file_received)
                     if fingerprint == expected_file:
                         print("Verified.")
+                        file_received_path = None
                         conn.sendall(b"1")
                     else:
                         print("Corrupted File.")
@@ -95,12 +108,24 @@ try:
 
                 else:
                     print("File Denied.")
-                    conn.sendall(file_accept.encode("utf-8"))
+                    conn.sendall(b"0")
 
-            except ConnectionResetError:
-                print(f"Client {addr} disconnected before the transfer finished.")
+            except OSError as e:
+                if (
+                    isinstance(e, PermissionError)
+                    and file_received_path is None
+                    and not transfer_accepted
+                ):
+                    print("Transfer declined: Permission denied.")
+                    try:
+                        conn.sendall(b"0")
+                    except ConnectionError:
+                        print("Client disconnected before receiving the decline.")
+                        break
+                    continue
+                print(f"Transfer failed: {e}")
                 if file_received_path:
-                    Path(file_received_path).unlink()
+                    Path(file_received_path).unlink(missing_ok=True)
                 break
 
         conn.close()
