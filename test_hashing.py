@@ -9,6 +9,7 @@ def test_file_size_and_digest_handles_empty_file():
     result = file_size_and_digest(empty_file)
     assert result == (0, hashlib.sha256(b"").digest())
 
+
 def test_file_size_and_digest_handles_multiple_chunks():
     data = b"a" * 2500
     file = BytesIO(data)

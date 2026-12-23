@@ -1,4 +1,5 @@
 """Helpers for calculating file sizes and SHA-256 digests."""
+
 import hashlib
 from typing import BinaryIO
 
@@ -17,9 +18,3 @@ def file_size_and_digest(file: BinaryIO) -> tuple[int, bytes]:
         total_bytes += len(chunk)
         fingerprint.update(chunk)
     return total_bytes, fingerprint.digest()
-
-
-
-
-
-
