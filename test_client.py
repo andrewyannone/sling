@@ -36,3 +36,21 @@ def test_client_send_file_accepted_by_receiver(tmp_path: Path,
     reply = FakeSocket([b"1", b"1"])
     assert send_file(reply, note, "test") == True
     assert "File verified by server." in capsys.readouterr().out
+
+def test_client_send_file_server_disconnects_before_reply(tmp_path: Path, 
+                                               capsys: pytest.CaptureFixture[str]):
+    note = tmp_path / "note.txt"
+    note.write_bytes(b"hello")
+    reply = FakeSocket([b""])
+    assert send_file(reply, note, "test") == False
+    assert "Server disconnected." in capsys.readouterr().out
+
+def test_client_send_file_server_disconnects_before_verify(tmp_path: Path, 
+                                               capsys: pytest.CaptureFixture[str]):
+    note = tmp_path / "note.txt"
+    note.write_bytes(b"hello")
+    reply = FakeSocket([b"1", b""])
+    assert send_file(reply, note, "test") == False
+    assert "Server disconnected before verification." in capsys.readouterr().out
+
+
