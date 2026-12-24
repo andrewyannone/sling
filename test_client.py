@@ -1,3 +1,5 @@
+import pytest
+
 from client import send_file
 
 from typing import BinaryIO
@@ -18,9 +20,19 @@ class FakeSocket:
         return self.replies.pop(0)
 
 
-def test_client_send_file_denied_by_receiver(tmp_path: Path):
+def test_client_send_file_denied_by_receiver(tmp_path: Path,
+                                             capsys: pytest.CaptureFixture[str]):
     note = tmp_path / "note.txt"
     note.write_bytes(b"hello")
     reply = FakeSocket([b"0"])
     assert send_file(reply, note, "test") == True
-    
+    assert "File denied by test." in capsys.readouterr().out
+
+
+def test_client_send_file_accepted_by_receiver(tmp_path: Path, 
+                                               capsys: pytest.CaptureFixture[str]):
+    note = tmp_path / "note.txt"
+    note.write_bytes(b"hello")
+    reply = FakeSocket([b"1", b"1"])
+    assert send_file(reply, note, "test") == True
+    assert "File verified by server." in capsys.readouterr().out
