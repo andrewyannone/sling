@@ -53,4 +53,12 @@ def test_client_send_file_server_disconnects_before_verify(tmp_path: Path,
     assert send_file(reply, note, "test") == False
     assert "Server disconnected before verification." in capsys.readouterr().out
 
+def test_client_send_file_server_protocol_error(tmp_path: Path, 
+                                               capsys: pytest.CaptureFixture[str]):
+    note = tmp_path / "note.txt"
+    note.write_bytes(b"hello")
+    reply = FakeSocket([b"x"])
+    assert send_file(reply, note, "test") == False
+    assert "Protocol Error." in capsys.readouterr().out
+
 
