@@ -1,9 +1,23 @@
 """Helper for reading from a connection."""
 
-import socket
+from typing import BinaryIO, Protocol
 
 
-def recv_exactly(conn: socket.socket, size: int) -> bytes:
+class Connection(Protocol):
+    """What send_file requires from a socket."""
+
+    def sendall(self, data: bytes, /) -> object:
+        """Send all the data."""
+
+    def sendfile(self, file: BinaryIO, /) -> object:
+        """Send the file."""
+
+    def recv(self, size: int, /) -> bytes:
+        """Receive up to size bytes."""
+        ...
+
+
+def recv_exactly(conn: Connection, size: int) -> bytes:
     """Receive exactly size bytes from the connection."""
     data = b""
     while len(data) < size:
@@ -12,6 +26,7 @@ def recv_exactly(conn: socket.socket, size: int) -> bytes:
             return b""
         data += piece
     return data
+
 
 def parse_file_size(raw_size: bytes) -> int:
     """Convert raw file size bytes to an integer.

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import questionary
 
 from hashing import file_size_and_digest
-from network import recv_exactly
+from network import Connection, recv_exactly
 from paths import existing_file, expand_path
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 MAX_FILENAME_BYTES = 100
 
 
-def send_file(client_object: socket.socket,
+def send_file(client_object: Connection,
                file_name: Path, host: str) -> bool:
     """Send one file to the receiver."""
     encoded_name = file_name.name.encode("utf-8")
