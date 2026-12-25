@@ -6,6 +6,7 @@ import pytest
 
 from client import send_file
 from main import Outcome, receive_file
+from network import recv_exactly
 
 
 class FakePrompt:
@@ -87,3 +88,25 @@ def test_transfer_accepted_file_corrupted(
     assert not (destination / "note.txt").exists()
     assert "File corrupted." in out
     assert "Corrupted File." in out
+
+
+def test_transfer_disconnected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    client, server = socket.socketpair()
+    destination = tmp_path / "dest"
+    destination.mkdir()
+    monkeypatch.setattr("builtins.input", lambda _: str(destination))
+    monkeypatch.setattr(
+        "main.questionary.select",
+        lambda *_args, **_kwargs: FakePrompt("Accept"),
+    )
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(receive_file, server, ("127.0.0.1", 0))
+        client.sendall(b"note.txt".ljust(100))
+        recv_exactly(client, 1)
+        client.sendall(b"5".ljust(100))
+        client.sendall(b"\x00" * 32)
+        client.sendall(b"hel")
+        client.close()
+        outcome = future.result(timeout=5)
+    assert outcome is Outcome.DISCONNECTED
+    assert not (destination / "note.txt").exists()
