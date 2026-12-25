@@ -9,11 +9,11 @@ import socket
 from enum import Enum, auto
 from pathlib import Path
 
-import questionary
 
 from network import parse_file_size, recv_exactly
-from paths import contained_path, existing_folder, folder_path, safe_name, unique_path
-from receiver import verify_file
+from paths import contained_path, safe_name, unique_path
+from prompts import ask_to_accept_file, ask_folder_path
+from receiver import receive_file_contents, verify_file
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -23,7 +23,6 @@ class Outcome(Enum):
     CONTINUE = auto()
     DISCONNECTED = auto()
     QUIT = auto()
-
 
 def receive_file(conn, addr):
     file_received_path = None
@@ -39,15 +38,11 @@ def receive_file(conn, addr):
             print("Invalid filename encoding received.")
             return Outcome.DISCONNECTED
         received_file = safe_name(received_file_name.strip())  # strip padding
-        file_accept = questionary.select(
-            f"Accept {received_file}?",
-            choices=["Accept", "Decline", "Quit"],
-        ).ask()
+        file_accept = ask_to_accept_file(received_file)
         if file_accept == "Quit" or file_accept is None:
             return Outcome.QUIT
         if file_accept == "Accept":
-            destination = folder_path(input("Where do you want to save?"))
-            destination = existing_folder(destination)
+            destination = ask_folder_path()
             try:
                 received_file = contained_path(destination, received_file)
             except ValueError as e:
@@ -75,12 +70,7 @@ def receive_file(conn, addr):
                 bytes_left = file_size
                 fingerprint = recv_exactly(conn, 32)
                 # Read only file_size bytes; the rest is the next file's.
-                while bytes_left != 0:
-                    data = recv_exactly(conn, (min(1024, bytes_left)))
-                    file.write(data)
-                    if not data:
-                        break
-                    bytes_left -= len(data)
+                bytes_left = receive_file_contents(conn, file, bytes_left)
                 # Incomplete transfer: discard the partial file.
                 if bytes_left:
                     print(f"Client {addr} disconnected.")

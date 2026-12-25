@@ -29,7 +29,7 @@ def test_transfer_verified(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     destination.mkdir()
     monkeypatch.setattr("builtins.input", lambda _: str(destination))
     monkeypatch.setattr(
-        "main.questionary.select",
+        "prompts.questionary.select",
         lambda *_args, **_kwargs: FakePrompt("Accept"),
     )
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -49,7 +49,7 @@ def test_transfer_denied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     destination.mkdir()
     monkeypatch.setattr("builtins.input", lambda _: str(destination))
     monkeypatch.setattr(
-        "main.questionary.select",
+        "prompts.questionary.select",
         lambda *_args, **_kwargs: FakePrompt("Decline"),
     )
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -71,7 +71,7 @@ def test_transfer_accepted_file_corrupted(
     destination.mkdir()
     monkeypatch.setattr("builtins.input", lambda _: str(destination))
     monkeypatch.setattr(
-        "main.questionary.select",
+        "prompts.questionary.select",
         lambda *_args, **_kwargs: FakePrompt("Accept"),
     )
     monkeypatch.setattr(
@@ -96,7 +96,7 @@ def test_transfer_disconnected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     destination.mkdir()
     monkeypatch.setattr("builtins.input", lambda _: str(destination))
     monkeypatch.setattr(
-        "main.questionary.select",
+        "prompts.questionary.select",
         lambda *_args, **_kwargs: FakePrompt("Accept"),
     )
     with ThreadPoolExecutor(max_workers=1) as pool:
