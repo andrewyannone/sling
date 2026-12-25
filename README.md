@@ -47,6 +47,18 @@ Open a second terminal and start the client. In the server terminal, use the arr
 ```bash
 python3 client.py <server address> <file>
 ```
+## Running the tests
+Install the test tools. 
+
+```bash
+pip install pytest hypothesis
+```
+
+Run the tests from the sling folder.
+
+```bash
+python3 -m pytest
+```
 
 ## Limitations
 - Only use it on a trusted local network. Nothing is encrypted and the sender isn't authenticated.
