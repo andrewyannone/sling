@@ -1,13 +1,20 @@
 """Receive files sent by the client."""
 
+from enum import Enum, auto
 from typing import TYPE_CHECKING, BinaryIO
 
 from hashing import file_size_and_digest
-from network import Connection, recv_exactly
+from network import Connection, parse_file_size, recv_exactly
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+class Outcome(Enum):
+    """Tell server what to do after receive_file finishes."""
+
+    CONTINUE = auto()
+    DISCONNECTED = auto()
+    QUIT = auto()
 
 def verify_file(received_file: Path, fingerprint: bytes) -> bool:
     """Verify a file's fingerprint."""
@@ -29,3 +36,35 @@ def receive_file_contents(conn: Connection, file: BinaryIO,
             break
         bytes_left -= len(data)
     return bytes_left
+
+def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
+                                  file: BinaryIO) -> bytes:
+    """Receive the file and fingerprint from the client."""
+    file_size = recv_exactly(conn, 100)
+    if file_size == b"":
+        msg = f"Client {addr} disconnected."
+        raise ConnectionError(msg)
+    try:
+        file_size = parse_file_size(file_size)
+    except ValueError as e:
+        msg = "Invalid file size received."
+        raise ConnectionError(msg) from e
+    bytes_left = file_size
+    fingerprint = recv_exactly(conn, 32)
+    # Read only file_size bytes; the rest is the next file's.
+    bytes_left = receive_file_contents(conn, file, bytes_left)
+    # Incomplete transfer: discard the partial file.
+    if bytes_left:
+        msg = f"Client {addr} disconnected."
+        raise ConnectionError(msg)
+    return fingerprint
+
+def decline_transfer(conn: Connection) -> Outcome:
+    """Decline the transfer from the client."""
+    print("Transfer declined: Permission denied.")
+    try:
+        conn.sendall(b"0")
+    except ConnectionError:
+        print("Client disconnected before receiving the decline.")
+        return Outcome.DISCONNECTED
+    return Outcome.CONTINUE

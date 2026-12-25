@@ -6,25 +6,25 @@ sha-256 fingerprint.
 """
 
 import socket
-from enum import Enum, auto
 from pathlib import Path
 
-
-from network import parse_file_size, recv_exactly
+from network import Connection, recv_exactly
 from paths import contained_path, safe_name, unique_path
-from prompts import ask_to_accept_file, ask_folder_path
-from receiver import receive_file_contents, verify_file
+from prompts import ask_folder_path, ask_to_accept_file
+from receiver import (
+    Outcome,
+    decline_transfer,
+    receive_file_and_fingerprint,
+    verify_file,
+)
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
 
 
-class Outcome(Enum):
-    CONTINUE = auto()
-    DISCONNECTED = auto()
-    QUIT = auto()
-
-def receive_file(conn, addr):
+def receive_file(conn: Connection,
+                addr: tuple[str, int]) -> Outcome:
+    """Receive file and verify the fingerprint."""
     file_received_path = None
     transfer_accepted = False
     try:
@@ -34,9 +34,10 @@ def receive_file(conn, addr):
             return Outcome.DISCONNECTED
         try:
             received_file_name = received_file_name.decode("utf-8")
-        except UnicodeDecodeError:
-            print("Invalid filename encoding received.")
-            return Outcome.DISCONNECTED
+        except UnicodeDecodeError as e:
+            msg = "Invalid filename encoding received."
+            raise ConnectionError(msg) from e
+
         received_file = safe_name(received_file_name.strip())  # strip padding
         file_accept = ask_to_accept_file(received_file)
         if file_accept == "Quit" or file_accept is None:
@@ -55,27 +56,7 @@ def receive_file(conn, addr):
                 conn.sendall(b"1")
                 transfer_accepted = True
                 print("Receiving...")
-                file_size = recv_exactly(conn, 100)
-                if file_size == b"":
-                    print(f"Client {addr} disconnected.")
-                    Path(file_received_path).unlink()
-                    return Outcome.DISCONNECTED
-                else:
-                    try:
-                        file_size = parse_file_size(file_size)
-                    except ValueError:
-                        print("Invalid file size received.")
-                        Path(file_received_path).unlink()
-                        return Outcome.DISCONNECTED
-                bytes_left = file_size
-                fingerprint = recv_exactly(conn, 32)
-                # Read only file_size bytes; the rest is the next file's.
-                bytes_left = receive_file_contents(conn, file, bytes_left)
-                # Incomplete transfer: discard the partial file.
-                if bytes_left:
-                    print(f"Client {addr} disconnected.")
-                    Path(file_received_path).unlink()
-                    return Outcome.DISCONNECTED
+                fingerprint = receive_file_and_fingerprint(conn, addr, file)
 
             # Verify only after the file is closed and flushed.
             print("Done Receiving.")
@@ -88,7 +69,7 @@ def receive_file(conn, addr):
                 print("Corrupted File.")
                 Path(file_received_path).unlink()
                 conn.sendall(b"0")
-            
+
         else:
             print("File Denied.")
             conn.sendall(b"0")
@@ -99,13 +80,7 @@ def receive_file(conn, addr):
             and file_received_path is None
             and not transfer_accepted
         ):
-            print("Transfer declined: Permission denied.")
-            try:
-                conn.sendall(b"0")
-            except ConnectionError:
-                print("Client disconnected before receiving the decline.")
-                return Outcome.DISCONNECTED
-            return Outcome.CONTINUE
+            return decline_transfer(conn)
         print(f"Transfer failed: {e}")
         if file_received_path:
             Path(file_received_path).unlink(missing_ok=True)
@@ -124,7 +99,7 @@ if __name__ == "__main__":
     # Serve one client at a time.
     server_active = True
     try:
-        while server_active == True:
+        while server_active:
             conn, addr = server_object.accept()
             print("Got connection from", addr)
             receiver = Outcome.CONTINUE
