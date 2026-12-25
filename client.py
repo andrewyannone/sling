@@ -31,8 +31,8 @@ def send_file(client_object: Connection,
     else:
         file_name_sent = encoded_name.ljust(MAX_FILENAME_BYTES)
         try:
-            client_object.sendall(file_name_sent)
             with file_name.open("rb") as file:
+                client_object.sendall(file_name_sent)
                 data_receive = recv_exactly(client_object, 1)
                 if data_receive == b"":
                     print("Server disconnected.")
@@ -65,10 +65,16 @@ def send_file(client_object: Connection,
         except BrokenPipeError, ConnectionResetError:
             print("Connection lost while transferring file.")
             return False
+        except PermissionError:
+            print("Permission denied.")
     return True
 
 
 if __name__ == "__main__":
+    MIN_SYS_ARGV_LENGTH = 3
+    if len(sys.argv) < MIN_SYS_ARGV_LENGTH:
+        print("Usage: python3 client.py <server address> <file>")
+        sys.exit(1)
     client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
     host = sys.argv[1]
     file_name = expand_path(sys.argv[2])
@@ -77,6 +83,10 @@ if __name__ == "__main__":
         client_object.connect((host, port))
     except ConnectionRefusedError:
         print("Connection refused. Check if server is running.")
+        client_object.close()
+        sys.exit(1)
+    except socket.gaierror:
+        print("Address not found.")
         client_object.close()
         sys.exit(1)
     print("CLIENT CONNECTED TO SERVER")
