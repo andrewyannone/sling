@@ -193,4 +193,11 @@ def test_transfer_invalid_filename_encoding():
         assert outcome is Outcome.DISCONNECTED
 
 
+def test_transfer_sender_finished():
+    client, server = socket.socketpair()
+    with client, server:
+        client.close()
+        outcome = receive_file(server, ("127.0.0.1", 0))
+        assert outcome is Outcome.DISCONNECTED
+
 
