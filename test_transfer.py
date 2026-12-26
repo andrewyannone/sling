@@ -142,6 +142,24 @@ def test_transfer_filename_outside_folder(tmp_path: Path,
         assert recv_exactly(client, 1) == b"0"
         assert outcome is Outcome.CONTINUE
 
+def test_transfer_invalid_filesize(tmp_path: Path,
+                                    monkeypatch: pytest.MonkeyPatch):
+    client, server = socket.socketpair()
+    with client, server:
+        destination = tmp_path / "dest"
+        destination.mkdir()
+        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.select",
+            lambda *_args, **_kwargs: FakePrompt("Accept"),
+        )
+        client.sendall(b"note.txt".ljust(100))
+        client.sendall(b"abc".ljust(100))
+        outcome = receive_file(server, ("127.0.0.1", 0))
+        assert recv_exactly(client, 1) == b"1"
+        assert outcome is Outcome.DISCONNECTED
+        assert not (destination / "note.txt").exists()
+
 
 def test_transfer_invalid_filename_encoding():
     client, server = socket.socketpair()
@@ -149,5 +167,6 @@ def test_transfer_invalid_filename_encoding():
         client.sendall(b"\xff".ljust(100))
         outcome = receive_file(server, ("127.0.0.1", 0))
         assert outcome is Outcome.DISCONNECTED
+
 
 
