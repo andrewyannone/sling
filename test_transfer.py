@@ -125,3 +125,10 @@ def test_transfer_quit(monkeypatch: pytest.MonkeyPatch):
         client.sendall(b"note.txt".ljust(100))
         outcome = receive_file(server, ("127.0.0.1", 0))
         assert outcome is Outcome.QUIT
+
+def test_transfer_invalid_filename_encoding():
+    client, server = socket.socketpair()
+    with client, server:
+        client.sendall(b"\xff".ljust(100))
+        outcome = receive_file(server, ("127.0.0.1", 0))
+        assert outcome is Outcome.DISCONNECTED
