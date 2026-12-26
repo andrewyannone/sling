@@ -127,7 +127,8 @@ def test_transfer_quit(monkeypatch: pytest.MonkeyPatch):
         assert outcome is Outcome.QUIT
 
 def test_transfer_filename_outside_folder(tmp_path: Path,
-                                          monkeypatch: pytest.MonkeyPatch):
+                                          monkeypatch: pytest.MonkeyPatch,
+                                          capsys: pytest.CaptureFixture[str]):
     client, server = socket.socketpair()
     with client, server:
         destination = tmp_path / "dest"
@@ -139,8 +140,30 @@ def test_transfer_filename_outside_folder(tmp_path: Path,
         )
         client.sendall(b"..".ljust(100))
         outcome = receive_file(server, ("127.0.0.1", 0))
+        out = capsys.readouterr().out
         assert recv_exactly(client, 1) == b"0"
         assert outcome is Outcome.CONTINUE
+        assert "Transfer declined: File name points outside the destination." in out
+
+def test_transfer_folder_not_writable(tmp_path: Path,
+                                          monkeypatch: pytest.MonkeyPatch,
+                                          capsys: pytest.CaptureFixture[str]):
+    client, server = socket.socketpair()
+    with client, server:
+        destination = tmp_path / "dest"
+        destination.mkdir()
+        destination.chmod(0)
+        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.select",
+            lambda *_args, **_kwargs: FakePrompt("Accept"),
+        )
+        client.sendall(b"note.txt".ljust(100))
+        outcome = receive_file(server, ("127.0.0.1", 0))
+        out = capsys.readouterr().out
+        assert recv_exactly(client, 1) == b"0"
+        assert outcome is Outcome.CONTINUE
+        assert "Transfer declined: Permission denied." in out
 
 @pytest.mark.parametrize("filesize", [b"abc", b"-5"])
 def test_transfer_invalid_filesize(tmp_path: Path, filesize: bytes,
