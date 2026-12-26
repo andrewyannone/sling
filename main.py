@@ -9,7 +9,7 @@ import socket
 from pathlib import Path
 
 from network import Connection, recv_exactly
-from paths import contained_path, safe_name, unique_path
+from paths import contained_path, unique_path
 from prompts import ask_folder_path, ask_to_accept_file
 from receiver import (
     Outcome,
@@ -38,7 +38,7 @@ def receive_file(conn: Connection,
             msg = "Invalid filename encoding received."
             raise ConnectionError(msg) from e
 
-        received_file = safe_name(received_file_name.strip())  # strip padding
+        received_file = received_file_name.strip()  # strip padding
         file_accept = ask_to_accept_file(received_file)
         if file_accept == "Quit" or file_accept is None:
             return Outcome.QUIT
@@ -51,6 +51,7 @@ def receive_file(conn: Connection,
                 conn.sendall(b"0")
                 return Outcome.CONTINUE
             received_file = unique_path(received_file)
+            received_file.parent.mkdir(parents=True, exist_ok=True)
             with Path(received_file).open("wb") as file:
                 file_received_path = received_file
                 conn.sendall(b"1")
