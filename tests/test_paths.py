@@ -80,6 +80,13 @@ def test_contained_path_rejects_parent(tmp_path: Path):
     with pytest.raises(ValueError, match="outside"):
         contained_path(tmp_path, "..")
 
+def test_contained_path_rejects_the_folder_itself(tmp_path: Path):
+    with pytest.raises(ValueError, match="outside"):
+        contained_path(tmp_path, ".")
+
+def test_contained_path_allows_subfolders(tmp_path: Path):
+    result = contained_path(tmp_path, "pets/cats/1.jpg")
+    assert result == tmp_path / "pets/cats/1.jpg"
 
 def test_get_files_from_folder_include_subfolders(tmp_path: Path):
     test_folder = tmp_path / "saves"

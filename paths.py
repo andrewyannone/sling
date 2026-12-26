@@ -57,7 +57,7 @@ def contained_path(destination_folder: Path, received_name: str) -> Path:
     """Return the save path, or raise ValueError if it escapes."""
     destination_folder = destination_folder.resolve()
     target = (destination_folder / received_name).resolve()
-    if target.parent != destination_folder:
+    if destination_folder not in target.parents:
         msg = "File name points outside the destination."
         raise ValueError(msg)
     return target
