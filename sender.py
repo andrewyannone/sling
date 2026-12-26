@@ -12,7 +12,20 @@ if TYPE_CHECKING:
 
 MAX_FILENAME_BYTES = 100
 
-
+def read_verification(client_object: Connection) -> bool:
+    """Read whether the receiver verified the file."""
+    verification = recv_exactly(client_object, 1)
+    if verification == b"1":
+        print("File verified by server.")
+        return True
+    if verification == b"0":
+        print("File corrupted.")
+        return True
+    if verification == b"":
+        print("Server disconnected before verification.")
+        return False
+    print("Unable to verify file: unexpected server response.")
+    return False
 
 def send_file_contents(conn: Connection, file: BinaryIO,
                        file_size: int) -> None:
@@ -49,22 +62,12 @@ def send_file(client_object: Connection,
                     client_object.sendall(digest)
                     file.seek(0)
                     send_file_contents(client_object, file, file_size)
-                    verification = recv_exactly(client_object, 1)
-                    if verification == b"1":
-                        print("File verified by server.")
-                    elif verification == b"0":
-                        print("File corrupted.")
-                    elif verification == b"":
-                        print("Server disconnected before verification.")
-                        return False
-                    else:
-                        print("Unable to verify file: unexpected server response.")
-                        return False
-                elif data_receive == b"0":
+                    return read_verification(client_object)
+                if data_receive == b"0":
                     print(f"File denied by {host}.")
-                else:
-                    print("Protocol Error.")
-                    return False
+                    return True
+                print("Protocol Error.")
+                return False
         except BrokenPipeError, ConnectionResetError:
             print("Connection lost while transferring file.")
             return False
