@@ -8,6 +8,7 @@ from paths import (
     existing_folder,
     expand_path,
     folder_path,
+    get_files_from_folder,
     safe_name,
     unique_path,
 )
@@ -78,3 +79,16 @@ def test_existing_folder_reasks_folder_name(
 def test_contained_path_rejects_parent(tmp_path: Path):
     with pytest.raises(ValueError, match="outside"):
         contained_path(tmp_path, "..")
+
+
+def test_get_files_from_folder_include_subfolders(tmp_path: Path):
+    test_folder = tmp_path / "saves"
+    test_folder.mkdir()
+    test_file = test_folder / "test.txt"
+    test_file.write_text("Test")
+    test_subfolder = test_folder / "test"
+    test_subfolder.mkdir()
+    subfolder_test_file = test_subfolder / "test.txt"
+    subfolder_test_file.write_text("Test")
+    result = get_files_from_folder(test_folder)
+    assert set(result) == {test_file, subfolder_test_file}

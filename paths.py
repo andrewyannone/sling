@@ -61,3 +61,7 @@ def contained_path(destination_folder: Path, received_name: str) -> Path:
         msg = "File name points outside the destination."
         raise ValueError(msg)
     return target
+
+def get_files_from_folder(folder: Path) -> list[Path]:
+    """Get every file in a folder and its subfolders."""
+    return [path for path in folder.rglob("*") if path.is_file()]
