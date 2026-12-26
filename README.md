@@ -27,7 +27,7 @@ source .venv/bin/activate
 3. Install dependencies
 
 ```bash
-pip install questionary
+pip install questionary rich
 ```
 
 ## How to run
