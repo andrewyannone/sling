@@ -142,7 +142,8 @@ def test_transfer_filename_outside_folder(tmp_path: Path,
         assert recv_exactly(client, 1) == b"0"
         assert outcome is Outcome.CONTINUE
 
-def test_transfer_invalid_filesize(tmp_path: Path,
+@pytest.mark.parametrize("filesize", [b"abc", b"-5"])
+def test_transfer_invalid_filesize(tmp_path: Path, filesize: bytes,
                                     monkeypatch: pytest.MonkeyPatch):
     client, server = socket.socketpair()
     with client, server:
@@ -154,7 +155,7 @@ def test_transfer_invalid_filesize(tmp_path: Path,
             lambda *_args, **_kwargs: FakePrompt("Accept"),
         )
         client.sendall(b"note.txt".ljust(100))
-        client.sendall(b"abc".ljust(100))
+        client.sendall(filesize.ljust(100))
         outcome = receive_file(server, ("127.0.0.1", 0))
         assert recv_exactly(client, 1) == b"1"
         assert outcome is Outcome.DISCONNECTED
