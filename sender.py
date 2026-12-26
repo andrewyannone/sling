@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, BinaryIO
 
 from hashing import file_size_and_digest
 from network import Connection, recv_exactly
+from paths import get_files_from_folder
 from progress import transfer_progress
 
 if TYPE_CHECKING:
@@ -49,10 +50,12 @@ def send_file_contents(conn: Connection, file: BinaryIO,
             conn.sendall(data)
             progress.update(task, advance=len(data))
 
-def send_file(client_object: Connection,
-               file_name: Path, host: str) -> bool:
+def send_file(client_object: Connection, file_name: Path,
+                host: str, sent_name: str | None = None) -> bool:
     """Send one file to the receiver."""
-    encoded_name = file_name.name.encode("utf-8")
+    if sent_name is None:
+        sent_name = file_name.name
+    encoded_name = sent_name.encode("utf-8")
     if len(encoded_name) > MAX_FILENAME_BYTES:
         print(f"Filename too long. Maximum is {MAX_FILENAME_BYTES} bytes.")
     else:
@@ -77,4 +80,15 @@ def send_file(client_object: Connection,
             return False
         except PermissionError:
             print("Permission denied.")
+    return True
+
+def send_folder(client_object: Connection,
+                folder: Path, host: str) -> bool:
+    """Send one folder to the receiver."""
+    files = get_files_from_folder(folder)
+    for file in files:
+        relative_name = file.relative_to(folder.parent)
+        connected = send_file(client_object, file, host, relative_name.as_posix())
+        if not connected:
+            return False
     return True
