@@ -12,7 +12,7 @@ import sys
 import questionary
 
 from paths import existing_file, expand_path
-from sender import send_file
+from sender import send_file, send_folder
 
 if __name__ == "__main__":
     MIN_SYS_ARGV_LENGTH = 3
@@ -37,8 +37,11 @@ if __name__ == "__main__":
     print("Server Address: ", host)
     print("File: ", file_name)
     while True:
-        file_name = existing_file(file_name)
-        connected = send_file(client_object, file_name, host)
+        if file_name.is_dir():
+            connected = send_folder(client_object, file_name, host)
+        else:
+            file_name = existing_file(file_name)
+            connected = send_file(client_object, file_name, host)
         if not connected:
             break
         # Basename only, space-padded to 100 bytes.
