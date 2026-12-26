@@ -11,11 +11,11 @@ import sys
 from typing import TYPE_CHECKING, BinaryIO
 
 import questionary
-from rich.progress import Progress
 
 from hashing import file_size_and_digest
 from network import Connection, recv_exactly
 from paths import existing_file, expand_path
+from progress import transfer_progress
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,7 +27,7 @@ MAX_FILENAME_BYTES = 100
 def send_file_contents(conn: Connection, file: BinaryIO,
                        file_size: int) -> None:
     """Send the contents of the file in chunks."""
-    with Progress() as progress:
+    with transfer_progress() as progress:
         task = progress.add_task("Sending file...", total=file_size)
         while True:
             data = file.read(1024)
