@@ -1,6 +1,5 @@
 import socket
 from pathlib import Path
-from typing import BinaryIO
 
 import pytest
 
@@ -17,10 +16,6 @@ class FakeSocket:
 
     def sendall(self, data: bytes) -> None:
         """Ignore the data instead of sending it."""
-
-
-    def sendfile(self, file: BinaryIO) -> None:
-        """Ignore the file instead of sending it."""
 
 
     def recv(self, _size: int) -> bytes:

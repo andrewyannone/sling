@@ -8,9 +8,10 @@ want to send more files and repeats the steps if yes.
 
 import socket
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, BinaryIO
 
 import questionary
+from rich.progress import Progress
 
 from hashing import file_size_and_digest
 from network import Connection, recv_exactly
@@ -21,6 +22,19 @@ if TYPE_CHECKING:
 
 MAX_FILENAME_BYTES = 100
 
+
+
+def send_file_contents(conn: Connection, file: BinaryIO,
+                       file_size: int) -> None:
+    """Send the contents of the file in chunks."""
+    with Progress() as progress:
+        task = progress.add_task("Sending file...", total=file_size)
+        while True:
+            data = file.read(1024)
+            if data == b"":
+                break
+            conn.sendall(data)
+            progress.update(task, advance=len(data))
 
 def send_file(client_object: Connection,
                file_name: Path, host: str) -> bool:
@@ -43,9 +57,8 @@ def send_file(client_object: Connection,
                     client_object.sendall(len_file)
                     print("Sending...")
                     client_object.sendall(digest)
-                    # sendfile() starts at offset 0, regardless of the read() above.
-
-                    client_object.sendfile(file)
+                    file.seek(0)
+                    send_file_contents(client_object, file, file_size)
                     verification = recv_exactly(client_object, 1)
                     if verification == b"1":
                         print("File verified by server.")

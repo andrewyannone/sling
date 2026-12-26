@@ -1,6 +1,6 @@
 """Helper for reading from a connection."""
 
-from typing import BinaryIO, Protocol
+from typing import Protocol
 
 
 class Connection(Protocol):
@@ -8,9 +8,6 @@ class Connection(Protocol):
 
     def sendall(self, data: bytes, /) -> object:
         """Send all the data."""
-
-    def sendfile(self, file: BinaryIO, /) -> object:
-        """Send the file."""
 
     def recv(self, size: int, /) -> bytes:
         """Receive up to size bytes."""
