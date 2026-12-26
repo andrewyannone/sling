@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from client import send_file
+from sender import send_file
 
 
 class FakeSocket:

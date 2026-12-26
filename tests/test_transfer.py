@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from client import send_file
 from main import Outcome, receive_file
 from network import recv_exactly
+from sender import send_file
 
 
 class FakePrompt:
@@ -78,7 +78,7 @@ def test_transfer_accepted_file_corrupted(
             lambda *_args, **_kwargs: FakePrompt("Accept"),
         )
         monkeypatch.setattr(
-            "client.file_size_and_digest",
+            "sender.file_size_and_digest",
             lambda *_args, **_kwargs: (5, b"\x00" * 32),
         )
         with ThreadPoolExecutor(max_workers=1) as pool:
