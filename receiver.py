@@ -3,6 +3,8 @@
 from enum import Enum, auto
 from typing import TYPE_CHECKING, BinaryIO
 
+from rich.progress import Progress
+
 from hashing import file_size_and_digest
 from network import Connection, parse_file_size, recv_exactly
 
@@ -29,12 +31,15 @@ def receive_file_contents(conn: Connection, file: BinaryIO,
     Return the number of bytes that did not arrive
     or 0 if the file is complete.
     """
-    while bytes_left != 0:
-        data = recv_exactly(conn, (min(1024, bytes_left)))
-        file.write(data)
-        if not data:
-            break
-        bytes_left -= len(data)
+    with Progress() as progress:
+        task = progress.add_task("Receiving file...", total=bytes_left)
+        while bytes_left != 0:
+            data = recv_exactly(conn, (min(1024, bytes_left)))
+            file.write(data)
+            if not data:
+                break
+            bytes_left -= len(data)
+            progress.update(task, advance=len(data))
     return bytes_left
 
 def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
