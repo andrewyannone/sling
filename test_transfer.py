@@ -114,3 +114,14 @@ def test_transfer_disconnected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             outcome = future.result(timeout=5)
         assert outcome is Outcome.DISCONNECTED
         assert not (destination / "note.txt").exists()
+
+def test_transfer_quit(monkeypatch: pytest.MonkeyPatch):
+    client, server = socket.socketpair()
+    with client, server:
+        monkeypatch.setattr(
+            "prompts.questionary.select",
+            lambda *_args, **_kwargs: FakePrompt("Quit"),
+        )
+        client.sendall(b"note.txt".ljust(100))
+        outcome = receive_file(server, ("127.0.0.1", 0))
+        assert outcome is Outcome.QUIT
