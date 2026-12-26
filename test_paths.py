@@ -29,6 +29,11 @@ def test_path_with_tilde_gives_home_folder():
     assert folder_path("~/out") == Path.home() / "out"
 
 
+def test_path_with_unknown_user_stays_the_same(capsys: pytest.CaptureFixture[str]):
+    assert folder_path("~fake") == Path("~fake")
+    assert 'No user called "fake".' in capsys.readouterr().out
+
+
 def test_plain_folder_stays_the_same():
     assert folder_path("photos") == Path("photos")
 
