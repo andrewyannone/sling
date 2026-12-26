@@ -27,6 +27,16 @@ def read_verification(client_object: Connection) -> bool:
     print("Unable to verify file: unexpected server response.")
     return False
 
+def send_file_and_fingerprint(client_object: Connection, file: BinaryIO) -> None:
+    """Send the file and fingerprint to the receiver."""
+    file_size, digest = file_size_and_digest(file)
+    len_file = str(file_size).ljust(100).encode("utf-8")
+    client_object.sendall(len_file)
+    print("Sending...")
+    client_object.sendall(digest)
+    file.seek(0)
+    send_file_contents(client_object, file, file_size)
+
 def send_file_contents(conn: Connection, file: BinaryIO,
                        file_size: int) -> None:
     """Send the contents of the file in chunks."""
@@ -55,13 +65,7 @@ def send_file(client_object: Connection,
                     print("Server disconnected.")
                     return False
                 if data_receive == b"1":
-                    file_size, digest = file_size_and_digest(file)
-                    len_file = str(file_size).ljust(100).encode("utf-8")
-                    client_object.sendall(len_file)
-                    print("Sending...")
-                    client_object.sendall(digest)
-                    file.seek(0)
-                    send_file_contents(client_object, file, file_size)
+                    send_file_and_fingerprint(client_object, file)
                     return read_verification(client_object)
                 if data_receive == b"0":
                     print(f"File denied by {host}.")
