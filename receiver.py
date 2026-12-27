@@ -7,6 +7,7 @@ from typing import BinaryIO
 from hashing import file_size_and_digest
 from network import (
     FILE_MARKER,
+    FOLDER_END,
     FOLDER_MARKER,
     Connection,
     parse_file_size,
@@ -170,8 +171,10 @@ def receive_folder(conn: Connection,
             conn.sendall(b"1")
             with folder_progress() as progress:
                 task = progress.add_task("Receiving folder...", total=file_count)
-                for _ in range(file_count):
+                while True:
                     marker = recv_exactly(conn, 1)
+                    if marker == FOLDER_END:
+                        break
                     if marker != FILE_MARKER:
                         return Outcome.DISCONNECTED
                     file_name = recv_exactly(conn, 100).decode("utf-8").strip()

@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, BinaryIO
 
 from hashing import file_size_and_digest
-from network import FILE_MARKER, FOLDER_MARKER, Connection, recv_exactly
+from network import FILE_MARKER, FOLDER_END, FOLDER_MARKER, Connection, recv_exactly
 from paths import get_files_from_folder
 from progress import file_progress, folder_progress
 
@@ -108,4 +108,5 @@ def send_folder(client_object: Connection,
             if not connected:
                 return False
             progress.update(task, advance=1)
+        client_object.sendall(FOLDER_END)
         return True

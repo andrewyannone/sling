@@ -4,6 +4,7 @@ from typing import Protocol
 
 FILE_MARKER = b"F"
 FOLDER_MARKER = b"D"
+FOLDER_END = b"E"
 
 class Connection(Protocol):
     """What send_file requires from a socket."""
