@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, BinaryIO
 
 from hashing import file_size_and_digest
-from network import FILE_MARKER, Connection, recv_exactly
+from network import FILE_MARKER, FOLDER_MARKER, Connection, recv_exactly
 from paths import get_files_from_folder
 from progress import transfer_progress
 
@@ -87,6 +87,18 @@ def send_folder(client_object: Connection,
                 folder: Path, host: str) -> bool:
     """Send one folder to the receiver."""
     files = get_files_from_folder(folder)
+    client_object.sendall(FOLDER_MARKER)
+    folder_name = folder.name.encode("utf-8").ljust(MAX_FILENAME_BYTES)
+    client_object.sendall(folder_name)
+    file_count = str(len(files)).ljust(100).encode("utf-8")
+    client_object.sendall(file_count)
+    answer = recv_exactly(client_object, 1)
+    if answer == b"":
+        print("Server disconnected.")
+        return False
+    if answer == b"0":
+        print(f"Folder denied by {host}.")
+        return True
     for file in files:
         relative_name = file.relative_to(folder.parent)
         connected = send_file(client_object, file, host, relative_name.as_posix())

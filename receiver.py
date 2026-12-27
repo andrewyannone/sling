@@ -5,7 +5,13 @@ from pathlib import Path
 from typing import BinaryIO
 
 from hashing import file_size_and_digest
-from network import FILE_MARKER, Connection, parse_file_size, recv_exactly
+from network import (
+    FILE_MARKER,
+    FOLDER_MARKER,
+    Connection,
+    parse_file_size,
+    recv_exactly,
+)
 from paths import contained_path, unique_path
 from progress import transfer_progress
 from prompts import ask_folder_path, ask_to_accept_file
@@ -74,11 +80,56 @@ def decline_transfer(conn: Connection) -> Outcome:
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
 
+
+def save_file(conn: Connection, addr: tuple[str, int],
+               destination: Path, file_name: str) -> Outcome:
+    """Save and verify a file."""
+    file_received_path = None
+    transfer_accepted = False
+    try:
+        received_file = contained_path(destination, file_name)
+        received_file = unique_path(received_file)
+        received_file.parent.mkdir(parents=True, exist_ok=True)
+        with Path(received_file).open("wb") as file:
+            file_received_path = received_file
+            conn.sendall(b"1")
+            transfer_accepted = True
+            print("Receiving...")
+            fingerprint = receive_file_and_fingerprint(conn, addr, file)
+
+        # Verify only after the file is closed and flushed.
+        print("Done Receiving.")
+        file_verified = verify_file(received_file, fingerprint)
+        if file_verified:
+            print("Verified.")
+            file_received_path = None
+            conn.sendall(b"1")
+        else:
+            print("Corrupted File.")
+            Path(file_received_path).unlink()
+            conn.sendall(b"0")
+
+    except ValueError as e:
+        print(f"Transfer declined: {e}")
+        conn.sendall(b"0")
+        return Outcome.CONTINUE
+
+    except OSError as e:
+        if (
+            isinstance(e, PermissionError)
+            and file_received_path is None
+            and not transfer_accepted
+        ):
+            return decline_transfer(conn)
+        print(f"Transfer failed: {e}")
+        if file_received_path:
+            Path(file_received_path).unlink(missing_ok=True)
+        return Outcome.DISCONNECTED
+    return Outcome.CONTINUE
+
 def receive_file(conn: Connection,
                 addr: tuple[str, int]) -> Outcome:
     """Receive file and verify the fingerprint."""
-    file_received_path = None
-    transfer_accepted = False
     try:
         received_file_name = recv_exactly(conn, 100)
         # Client closed the connection.
@@ -96,49 +147,43 @@ def receive_file(conn: Connection,
             return Outcome.QUIT
         if file_accept == "Accept":
             destination = ask_folder_path()
-            try:
-                received_file = contained_path(destination, received_file)
-            except ValueError as e:
-                print(f"Transfer declined: {e}")
-                conn.sendall(b"0")
-                return Outcome.CONTINUE
-            received_file = unique_path(received_file)
-            received_file.parent.mkdir(parents=True, exist_ok=True)
-            with Path(received_file).open("wb") as file:
-                file_received_path = received_file
-                conn.sendall(b"1")
-                transfer_accepted = True
-                print("Receiving...")
-                fingerprint = receive_file_and_fingerprint(conn, addr, file)
-
-            # Verify only after the file is closed and flushed.
-            print("Done Receiving.")
-            file_verified = verify_file(received_file, fingerprint)
-            if file_verified:
-                print("Verified.")
-                file_received_path = None
-                conn.sendall(b"1")
-            else:
-                print("Corrupted File.")
-                Path(file_received_path).unlink()
-                conn.sendall(b"0")
-
-        else:
-            print("File Denied.")
-            conn.sendall(b"0")
-
+            return save_file(conn, addr, destination, received_file)
+        print("File Denied.")
+        conn.sendall(b"0")
     except OSError as e:
-        if (
-            isinstance(e, PermissionError)
-            and file_received_path is None
-            and not transfer_accepted
-        ):
-            return decline_transfer(conn)
         print(f"Transfer failed: {e}")
-        if file_received_path:
-            Path(file_received_path).unlink(missing_ok=True)
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
+
+
+def receive_folder(conn: Connection,
+                   addr: tuple[str, int]) -> Outcome:
+    """Receive every file in a folder."""
+    try:
+        folder_name = recv_exactly(conn, 100).decode("utf-8").strip()
+        file_count = parse_file_size(recv_exactly(conn, 100))
+        folder_accept = ask_to_accept_file(f"{folder_name} ({file_count} files)")
+        if folder_accept == "Quit" or folder_accept is None:
+            return Outcome.QUIT
+        if folder_accept == "Accept":
+            destination = ask_folder_path()
+            conn.sendall(b"1")
+            for _ in range(file_count):
+                marker = recv_exactly(conn, 1)
+                if marker != FILE_MARKER:
+                    return Outcome.DISCONNECTED
+                file_name = recv_exactly(conn, 100).decode("utf-8").strip()
+                file = save_file(conn, addr, destination, file_name)
+                if file != Outcome.CONTINUE:
+                    return file
+        else:
+            print("Folder Denied.")
+            conn.sendall(b"0")
+    except OSError as e:
+        print(f"Transfer failed: {e}")
+        return Outcome.DISCONNECTED
+    return Outcome.CONTINUE
+
 
 def receive_transfer(conn: Connection,
                      addr: tuple[str, int]) -> Outcome:
@@ -148,5 +193,8 @@ def receive_transfer(conn: Connection,
         return Outcome.DISCONNECTED
     if marker == FILE_MARKER:
         return receive_file(conn, addr)
+    if marker == FOLDER_MARKER:
+        return receive_folder(conn, addr)
     print("Protocol Error.")
     return Outcome.DISCONNECTED
+
