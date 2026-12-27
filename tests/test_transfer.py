@@ -42,6 +42,50 @@ def test_transfer_verified(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         assert outcome is Outcome.CONTINUE
         assert (destination / "note.txt").read_bytes() == b"hello"
 
+def test_transfer_resumes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    client, server = socket.socketpair()
+    with client, server:
+        note = tmp_path / "note.txt"
+        note.write_bytes(b"hello")
+        destination = tmp_path / "dest"
+        destination.mkdir()
+        (destination / "note.txt.part").write_bytes(b"hel")
+        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.select",
+            lambda *_args, **_kwargs: FakePrompt("Accept"),
+        )
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(receive_transfer, server, ("127.0.0.1", 0))
+            sent = send_file(client, note, "test")
+            outcome = future.result(timeout=5)
+        assert sent is True
+        assert outcome is Outcome.CONTINUE
+        assert (destination / "note.txt").read_bytes() == b"hello"
+        assert not (destination / "note.txt.part").exists()
+
+def test_transfer_deletes_bad_part(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    client, server = socket.socketpair()
+    with client, server:
+        note = tmp_path / "note.txt"
+        note.write_bytes(b"hello")
+        destination = tmp_path / "dest"
+        destination.mkdir()
+        (destination / "note.txt.part").write_bytes(b"hellothere")
+        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.select",
+            lambda *_args, **_kwargs: FakePrompt("Accept"),
+        )
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(receive_transfer, server, ("127.0.0.1", 0))
+            sent = send_file(client, note, "test")
+            outcome = future.result(timeout=5)
+        assert sent is True
+        assert outcome is Outcome.CONTINUE
+        assert not (destination / "note.txt").exists()
+        assert not (destination / "note.txt.part").exists()
+
 def test_transfer_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     client, server = socket.socketpair()
     with client, server:
@@ -137,6 +181,7 @@ def test_transfer_disconnected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             outcome = future.result(timeout=5)
         assert outcome is Outcome.DISCONNECTED
         assert not (destination / "note.txt").exists()
+        assert (destination / "note.txt.part").exists()
 
 def test_transfer_quit(monkeypatch: pytest.MonkeyPatch):
     client, server = socket.socketpair()

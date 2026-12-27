@@ -50,7 +50,7 @@ def receive_file_contents(conn: Connection, file: BinaryIO,
     return bytes_left
 
 def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
-                                  file: BinaryIO) -> bytes:
+                                  file: BinaryIO, part_size: int) -> bytes:
     """Receive the file and fingerprint from the client."""
     file_size = recv_exactly(conn, 100)
     if file_size == b"":
@@ -61,7 +61,7 @@ def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
     except ValueError as e:
         msg = "Invalid file size received."
         raise ConnectionError(msg) from e
-    bytes_left = file_size
+    bytes_left = max(0, file_size - part_size)
     fingerprint = recv_exactly(conn, 32)
     # Read only file_size bytes; the rest is the next file's.
     bytes_left = receive_file_contents(conn, file, bytes_left)
@@ -90,20 +90,25 @@ def save_file(conn: Connection, addr: tuple[str, int],
     try:
         received_file = contained_path(destination, file_name)
         received_file = unique_path(received_file)
+        part_file = received_file.with_name(received_file.name + ".part")
         received_file.parent.mkdir(parents=True, exist_ok=True)
-        with Path(received_file).open("wb") as file:
-            file_received_path = received_file
+        part_size = part_file.stat().st_size if part_file.exists() else 0
+        with part_file.open("ab") as file:
+            file_received_path = part_file
             conn.sendall(b"1")
+            len_part_size = str(part_size).ljust(100).encode("utf-8")
+            conn.sendall(len_part_size)
             transfer_accepted = True
             print("Receiving...")
-            fingerprint = receive_file_and_fingerprint(conn, addr, file)
+            fingerprint = receive_file_and_fingerprint(conn, addr, file, part_size)
 
         # Verify only after the file is closed and flushed.
         print("Done Receiving.")
-        file_verified = verify_file(received_file, fingerprint)
+        file_verified = verify_file(part_file, fingerprint)
         if file_verified:
             print("Verified.")
             file_received_path = None
+            part_file.rename(received_file)
             conn.sendall(b"1")
         else:
             print("Corrupted File.")
@@ -123,8 +128,6 @@ def save_file(conn: Connection, addr: tuple[str, int],
         ):
             return decline_transfer(conn)
         print(f"Transfer failed: {e}")
-        if file_received_path:
-            Path(file_received_path).unlink(missing_ok=True)
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
 

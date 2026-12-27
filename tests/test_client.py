@@ -77,7 +77,7 @@ def test_client_send_file_accepted_by_receiver(tmp_path: Path,
                                                capsys: pytest.CaptureFixture[str]):
     note = tmp_path / "note.txt"
     note.write_bytes(b"hello")
-    reply = FakeSocket([b"1", b"1"])
+    reply = FakeSocket([b"1", b"0".ljust(100), b"1"])
     assert send_file(reply, note, "test") is True
     assert "File verified by server." in capsys.readouterr().out
 
@@ -85,7 +85,7 @@ def test_client_send_file_accepted_corrupted_file(tmp_path: Path,
                                                capsys: pytest.CaptureFixture[str]):
     note = tmp_path / "note.txt"
     note.write_bytes(b"hello")
-    reply = FakeSocket([b"1", b"0"])
+    reply = FakeSocket([b"1", b"0".ljust(100), b"0"])
     assert send_file(reply, note, "test") is True
     assert "File corrupted." in capsys.readouterr().out
 
@@ -93,7 +93,7 @@ def test_client_send_file_accepted_unable_to_verify_file(tmp_path: Path,
                                                capsys: pytest.CaptureFixture[str]):
     note = tmp_path / "note.txt"
     note.write_bytes(b"hello")
-    reply = FakeSocket([b"1", b"x"])
+    reply = FakeSocket([b"1", b"0".ljust(100), b"x"])
     assert send_file(reply, note, "test") is False
     out = capsys.readouterr().out
     assert "Unable to verify file: unexpected server response." in out
@@ -102,6 +102,6 @@ def test_client_send_file_server_disconnects_before_verify(tmp_path: Path,
                                                capsys: pytest.CaptureFixture[str]):
     note = tmp_path / "note.txt"
     note.write_bytes(b"hello")
-    reply = FakeSocket([b"1", b""])
+    reply = FakeSocket([b"1", b"0".ljust(100), b""])
     assert send_file(reply, note, "test") is False
     assert "Server disconnected before verification." in capsys.readouterr().out
