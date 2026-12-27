@@ -13,7 +13,7 @@ from network import (
     recv_exactly,
 )
 from paths import contained_path, unique_path
-from progress import transfer_progress
+from progress import file_progress, folder_progress
 from prompts import ask_folder_path, ask_to_accept_file
 
 
@@ -37,7 +37,7 @@ def receive_file_contents(conn: Connection, file: BinaryIO,
     Return the number of bytes that did not arrive
     or 0 if the file is complete.
     """
-    with transfer_progress() as progress:
+    with file_progress() as progress:
         task = progress.add_task("Receiving file...", total=bytes_left)
         while bytes_left != 0:
             data = recv_exactly(conn, (min(1024, bytes_left)))
@@ -168,14 +168,18 @@ def receive_folder(conn: Connection,
         if folder_accept == "Accept":
             destination = ask_folder_path()
             conn.sendall(b"1")
-            for _ in range(file_count):
-                marker = recv_exactly(conn, 1)
-                if marker != FILE_MARKER:
-                    return Outcome.DISCONNECTED
-                file_name = recv_exactly(conn, 100).decode("utf-8").strip()
-                file = save_file(conn, addr, destination, file_name)
-                if file != Outcome.CONTINUE:
-                    return file
+            with folder_progress() as progress:
+                task = progress.add_task("Receiving folder...", total=file_count)
+                for _ in range(file_count):
+                    marker = recv_exactly(conn, 1)
+                    if marker != FILE_MARKER:
+                        return Outcome.DISCONNECTED
+                    file_name = recv_exactly(conn, 100).decode("utf-8").strip()
+                    file = save_file(conn, addr, destination, file_name)
+                    if file != Outcome.CONTINUE:
+                        return file
+                    progress.update(task, advance=1)
+
         else:
             print("Folder Denied.")
             conn.sendall(b"0")

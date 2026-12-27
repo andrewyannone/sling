@@ -2,6 +2,7 @@
 
 from rich.progress import (
     BarColumn,
+    MofNCompleteColumn,
     Progress,
     TextColumn,
     TimeRemainingColumn,
@@ -9,7 +10,12 @@ from rich.progress import (
 )
 
 
-def transfer_progress() -> Progress:
-    """Create visual transfer progress."""
+def file_progress() -> Progress:
+    """Create visual file transfer progress."""
     return Progress(TextColumn("{task.description}"), BarColumn(),
                   TimeRemainingColumn(), TransferSpeedColumn())
+
+def folder_progress() -> Progress:
+    """Create visual folder transfer progress."""
+    return Progress(TextColumn("{task.description}"), BarColumn(),
+                      MofNCompleteColumn())

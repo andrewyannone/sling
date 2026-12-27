@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, BinaryIO
 from hashing import file_size_and_digest
 from network import FILE_MARKER, FOLDER_MARKER, Connection, recv_exactly
 from paths import get_files_from_folder
-from progress import transfer_progress
+from progress import file_progress, folder_progress
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -41,7 +41,7 @@ def send_file_and_fingerprint(client_object: Connection, file: BinaryIO) -> None
 def send_file_contents(conn: Connection, file: BinaryIO,
                        file_size: int) -> None:
     """Send the contents of the file in chunks."""
-    with transfer_progress() as progress:
+    with file_progress() as progress:
         task = progress.add_task("Sending file...", total=file_size)
         while True:
             data = file.read(1024)
@@ -83,6 +83,7 @@ def send_file(client_object: Connection, file_name: Path,
             print("Permission denied.")
     return True
 
+
 def send_folder(client_object: Connection,
                 folder: Path, host: str) -> bool:
     """Send one folder to the receiver."""
@@ -99,9 +100,12 @@ def send_folder(client_object: Connection,
     if answer == b"0":
         print(f"Folder denied by {host}.")
         return True
-    for file in files:
-        relative_name = file.relative_to(folder.parent)
-        connected = send_file(client_object, file, host, relative_name.as_posix())
-        if not connected:
-            return False
-    return True
+    with folder_progress() as progress:
+        task = progress.add_task("Sending folder...",total=len(files))
+        for file in files:
+            relative_name = file.relative_to(folder.parent)
+            connected = send_file(client_object, file, host, relative_name.as_posix())
+            if not connected:
+                return False
+            progress.update(task, advance=1)
+        return True
