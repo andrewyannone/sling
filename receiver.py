@@ -179,7 +179,7 @@ def receive_folder(conn: Connection,
         else:
             print("Folder Denied.")
             conn.sendall(b"0")
-    except OSError as e:
+    except (OSError, ValueError) as e:
         print(f"Transfer failed: {e}")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
