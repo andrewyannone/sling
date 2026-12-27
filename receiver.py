@@ -1,14 +1,15 @@
 """Receive files sent by the client."""
 
 from enum import Enum, auto
-from typing import TYPE_CHECKING, BinaryIO
+from pathlib import Path
+from typing import BinaryIO
 
 from hashing import file_size_and_digest
-from network import Connection, parse_file_size, recv_exactly
+from network import FILE_MARKER, Connection, parse_file_size, recv_exactly
+from paths import contained_path, unique_path
 from progress import transfer_progress
+from prompts import ask_folder_path, ask_to_accept_file
 
-if TYPE_CHECKING:
-    from pathlib import Path
 
 class Outcome(Enum):
     """Tell server what to do after receive_file finishes."""
@@ -72,3 +73,80 @@ def decline_transfer(conn: Connection) -> Outcome:
         print("Client disconnected before receiving the decline.")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
+
+def receive_file(conn: Connection,
+                addr: tuple[str, int]) -> Outcome:
+    """Receive file and verify the fingerprint."""
+    file_received_path = None
+    transfer_accepted = False
+    try:
+        received_file_name = recv_exactly(conn, 100)
+        # Client closed the connection.
+        if received_file_name == b"":
+            return Outcome.DISCONNECTED
+        try:
+            received_file_name = received_file_name.decode("utf-8")
+        except UnicodeDecodeError as e:
+            msg = "Invalid filename encoding received."
+            raise ConnectionError(msg) from e
+
+        received_file = received_file_name.strip()  # strip padding
+        file_accept = ask_to_accept_file(received_file)
+        if file_accept == "Quit" or file_accept is None:
+            return Outcome.QUIT
+        if file_accept == "Accept":
+            destination = ask_folder_path()
+            try:
+                received_file = contained_path(destination, received_file)
+            except ValueError as e:
+                print(f"Transfer declined: {e}")
+                conn.sendall(b"0")
+                return Outcome.CONTINUE
+            received_file = unique_path(received_file)
+            received_file.parent.mkdir(parents=True, exist_ok=True)
+            with Path(received_file).open("wb") as file:
+                file_received_path = received_file
+                conn.sendall(b"1")
+                transfer_accepted = True
+                print("Receiving...")
+                fingerprint = receive_file_and_fingerprint(conn, addr, file)
+
+            # Verify only after the file is closed and flushed.
+            print("Done Receiving.")
+            file_verified = verify_file(received_file, fingerprint)
+            if file_verified:
+                print("Verified.")
+                file_received_path = None
+                conn.sendall(b"1")
+            else:
+                print("Corrupted File.")
+                Path(file_received_path).unlink()
+                conn.sendall(b"0")
+
+        else:
+            print("File Denied.")
+            conn.sendall(b"0")
+
+    except OSError as e:
+        if (
+            isinstance(e, PermissionError)
+            and file_received_path is None
+            and not transfer_accepted
+        ):
+            return decline_transfer(conn)
+        print(f"Transfer failed: {e}")
+        if file_received_path:
+            Path(file_received_path).unlink(missing_ok=True)
+        return Outcome.DISCONNECTED
+    return Outcome.CONTINUE
+
+def receive_transfer(conn: Connection,
+                     addr: tuple[str, int]) -> Outcome:
+    """Read what is coming, then receive it."""
+    marker = recv_exactly(conn, 1)
+    if marker == b"":
+        return Outcome.DISCONNECTED
+    if marker == FILE_MARKER:
+        return receive_file(conn, addr)
+    print("Protocol Error.")
+    return Outcome.DISCONNECTED

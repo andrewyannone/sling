@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, BinaryIO
 
 from hashing import file_size_and_digest
-from network import Connection, recv_exactly
+from network import FILE_MARKER, Connection, recv_exactly
 from paths import get_files_from_folder
 from progress import transfer_progress
 
@@ -62,6 +62,7 @@ def send_file(client_object: Connection, file_name: Path,
         file_name_sent = encoded_name.ljust(MAX_FILENAME_BYTES)
         try:
             with file_name.open("rb") as file:
+                client_object.sendall(FILE_MARKER)
                 client_object.sendall(file_name_sent)
                 data_receive = recv_exactly(client_object, 1)
                 if data_receive == b"":

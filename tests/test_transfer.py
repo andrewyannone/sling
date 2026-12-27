@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from main import Outcome, receive_file
+from main import Outcome
 from network import recv_exactly
+from receiver import receive_file, receive_transfer
 from sender import send_file
 
 
@@ -34,7 +35,7 @@ def test_transfer_verified(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             lambda *_args, **_kwargs: FakePrompt("Accept"),
         )
         with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(receive_file, server, ("127.0.0.1", 0))
+            future = pool.submit(receive_transfer, server, ("127.0.0.1", 0))
             sent = send_file(client, note, "test")
             outcome = future.result(timeout=5)
         assert sent is True
