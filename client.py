@@ -7,6 +7,7 @@ want to send more files and repeats the steps if yes.
 """
 
 import socket
+import ssl
 import sys
 
 import questionary
@@ -19,12 +20,14 @@ if __name__ == "__main__":
     if len(sys.argv) < MIN_SYS_ARGV_LENGTH:
         print("Usage: python3 client.py <server address> <file>")
         sys.exit(1)
+    context = ssl.create_default_context(cafile="cert.pem")
     client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
     host = sys.argv[1]
     file_name = expand_path(sys.argv[2])
     port = 5555
     try:
         client_object.connect((host, port))
+        client_object = context.wrap_socket(client_object, server_hostname=host)
     except ConnectionRefusedError:
         print("Connection refused. Check if server is running.")
         client_object.close()
@@ -33,6 +36,11 @@ if __name__ == "__main__":
         print("Address not found.")
         client_object.close()
         sys.exit(1)
+    except ssl.SSLCertVerificationError:
+        print("Certificate verify failed.")
+        client_object.close()
+        sys.exit(1)
+
     print("CLIENT CONNECTED TO SERVER")
     print("Server Address: ", host)
     print("File: ", file_name)

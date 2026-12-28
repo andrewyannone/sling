@@ -6,13 +6,18 @@ sha-256 fingerprint.
 """
 
 import socket
+import ssl
 
+from certificate import make_certificate
 from receiver import Outcome, receive_transfer
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
 
 if __name__ == "__main__":
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    make_certificate()
+    context.load_cert_chain("cert.pem", "key.pem")
     server_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
     server_object.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     # Bind to the hostname so other machines on the network can connect.
@@ -26,6 +31,11 @@ if __name__ == "__main__":
         while server_active:
             conn, addr = server_object.accept()
             print("Got connection from", addr)
+            try:
+                conn = context.wrap_socket(conn, server_side=True)
+            except ssl.SSLError:
+                print("Connection not secure.")
+                continue
             receiver = Outcome.CONTINUE
             while receiver == Outcome.CONTINUE:
                 receiver = receive_transfer(conn, addr)

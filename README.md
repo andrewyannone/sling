@@ -3,7 +3,7 @@ sling is an airdrop style cli tool for sending files or folders from  client to 
  and verifying the transferred file with a sha-256 fingerprint.
 
 ## How it works
-1. Client connects to server
+1. Client connects to server over an encrypted connection (TLS)
 2. Server asks whether to accept the file or folder, once for a whole folder.
 3. Server asks the destination to save the file to or saves to  ~/Downloads if no input is given
 4. Client sends sha-256 fingerprint and file to server
@@ -12,7 +12,7 @@ sling is an airdrop style cli tool for sending files or folders from  client to 
 7. Client asks if user wants to send more files or folders. If yes, repeats steps 2-5, if no, client closes the connection.
 
 ## Setup
-Requires Python 3.14 or newer.
+Requires Python 3.14 or newer and openssl.
 1. Make a virtual environment
 
 ```bash
@@ -44,10 +44,18 @@ Open a terminal and start the server.
 python3 main.py
 ```
 
+The first time it runs, the server makes two files in the sling folder:
+- `cert.pem ` lets the client check it's talking to the right server. If the client
+is on another computer, copy this file to its sling folder.
+- `key.pem` is private. Never share it.
+
 Open a second terminal and start the client. In the server terminal, use the arrow keys to choose **Accept**, **Decline** or **Quit**, then press Enter.
 ```bash
 python3 client.py <server address> <file or folder>
 ```
+
+For the server address, use the server computer's name. Run `hostname` on the server to see it. An IP address won't work, because the certificate is made for the name.
+
 ## Running the tests
 Install the test tools. 
 
@@ -62,7 +70,8 @@ python3 -m pytest
 ```
 
 ## Limitations
-- Only use it on a trusted local network. Nothing is encrypted and the sender isn't authenticated.
+- Only use it on a trusted local network. Transfers are encrypted, but the
+sender isn't authenticated.
 
 - The server handles one client at a time. 
 
