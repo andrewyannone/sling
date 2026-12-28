@@ -1,7 +1,8 @@
 import hashlib
+import socket
 from pathlib import Path
 
-from receiver import verify_file
+from receiver import check_code, verify_file
 
 
 def test_verify_file_matching_fingerprint_return_true(tmp_path: Path):
@@ -21,3 +22,15 @@ def test_verify_file_matching_empty_file_return_true(tmp_path: Path):
     note.write_bytes(b"")
     fingerprint = hashlib.sha256(b"").digest()
     assert verify_file(note, fingerprint)
+
+def test_check_code_authenticates_client():
+    a, b = socket.socketpair()
+    with a, b:
+        a.sendall(b"test".ljust(100))
+        assert check_code(b, "test")
+
+def test_check_code_rejects_wrong_code():
+    a, b = socket.socketpair()
+    with a, b:
+        a.sendall(b"fail".ljust(100))
+        assert not check_code(b, "test")

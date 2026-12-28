@@ -12,6 +12,7 @@ import sys
 
 import questionary
 
+from network import recv_exactly
 from paths import existing_file, expand_path
 from sender import send_file, send_folder
 
@@ -40,7 +41,13 @@ if __name__ == "__main__":
         print("Certificate verify failed.")
         client_object.close()
         sys.exit(1)
-
+    code = input("Please input the code: ").encode("utf-8").ljust(100)
+    client_object.sendall(code)
+    answer = recv_exactly(client_object, 1)
+    if answer != b"1":
+        print("Code not authenticated.")
+        client_object.close()
+        sys.exit(1)
     print("CLIENT CONNECTED TO SERVER")
     print("Server Address: ", host)
     print("File: ", file_name)

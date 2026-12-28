@@ -18,3 +18,5 @@ def test_empty_recv_returns_empty():
         a.close()
         test_recv = recv_exactly(b, 1)
         assert test_recv == b""
+
+

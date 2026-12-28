@@ -5,11 +5,12 @@ or deny the request, and if approved, receives the file and verifies it with a
 sha-256 fingerprint.
 """
 
+import secrets
 import socket
 import ssl
 
 from certificate import make_certificate
-from receiver import Outcome, receive_transfer
+from receiver import Outcome, check_code, receive_transfer
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
@@ -27,14 +28,26 @@ if __name__ == "__main__":
     server_object.listen(1)
     # Serve one client at a time.
     server_active = True
+    code = secrets.token_hex(3)
+    print(f"Code: {code}")
     try:
         while server_active:
             conn, addr = server_object.accept()
-            print("Got connection from", addr)
             try:
                 conn = context.wrap_socket(conn, server_side=True)
+                if not check_code(conn, code):
+                    print("Code authentication failed.")
+                    conn.sendall(b"0")
+                    conn.close()
+                    continue
+                conn.sendall(b"1")
+                print("Got connection from", addr)
             except ssl.SSLError:
                 print("Connection not secure.")
+                continue
+            except ConnectionError:
+                print("Client disconnected.")
+                conn.close()
                 continue
             receiver = Outcome.CONTINUE
             while receiver == Outcome.CONTINUE:
