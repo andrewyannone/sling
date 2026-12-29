@@ -3,16 +3,10 @@
 from typing import TYPE_CHECKING, BinaryIO
 
 from hashing import file_size_and_digest
-from network import (
-    FILE_MARKER,
-    FOLDER_END,
-    FOLDER_MARKER,
-    Connection,
-    parse_file_size,
-    recv_exactly,
-)
+from network import Connection, recv_exactly
 from paths import get_files_from_folder
 from progress import file_progress, folder_progress
+from transfer import FILE_MARKER, FOLDER_END, FOLDER_MARKER, parse_file_size
 
 if TYPE_CHECKING:
     from pathlib import Path

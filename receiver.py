@@ -6,17 +6,11 @@ from pathlib import Path
 from typing import BinaryIO
 
 from hashing import file_size_and_digest
-from network import (
-    FILE_MARKER,
-    FOLDER_END,
-    FOLDER_MARKER,
-    Connection,
-    parse_file_size,
-    recv_exactly,
-)
+from network import Connection, recv_exactly
 from paths import contained_path, unique_path
 from progress import file_progress, folder_progress
 from prompts import ask_folder_path, ask_to_accept_file
+from transfer import FILE_MARKER, FOLDER_END, FOLDER_MARKER, parse_file_size
 
 
 class Outcome(Enum):
