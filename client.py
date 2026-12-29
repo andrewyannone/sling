@@ -46,8 +46,17 @@ if __name__ == "__main__":
         client_object.close()
         sys.exit(1)
     code = input("Please input the code: ").encode("utf-8").ljust(100)
-    client_object.sendall(code)
-    answer = recv_exactly(client_object, 1)
+    try:
+        client_object.sendall(code)
+        answer = recv_exactly(client_object, 1)
+    except ConnectionError:
+        print("Receiver disconnected.")
+        client_object.close()
+        sys.exit(1)
+    if answer == b"":
+        print("Receiver disconnected.")
+        client_object.close()
+        sys.exit(1)
     if answer != b"1":
         print("Code not authenticated.")
         client_object.close()
