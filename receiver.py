@@ -10,7 +10,13 @@ from network import Connection, recv_exactly
 from paths import contained_path, unique_path
 from progress import file_progress, folder_progress
 from prompts import ask_folder_path, ask_to_accept_file
-from transfer import FILE_MARKER, FOLDER_END, FOLDER_MARKER, parse_file_size
+from transfer import (
+    FILE_MARKER,
+    FOLDER_END,
+    FOLDER_MARKER,
+    parse_bytes_to_int,
+    receive_name_and_name_length,
+)
 
 
 class Outcome(Enum):
@@ -57,7 +63,7 @@ def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
         msg = f"Client {addr} disconnected."
         raise ConnectionError(msg)
     try:
-        file_size = parse_file_size(file_size)
+        file_size = parse_bytes_to_int(file_size)
     except ValueError as e:
         msg = "Invalid file size received."
         raise ConnectionError(msg) from e
@@ -135,17 +141,8 @@ def receive_file(conn: Connection,
                 addr: tuple[str, int]) -> Outcome:
     """Receive file and verify the fingerprint."""
     try:
-        received_file_name = recv_exactly(conn, 100)
-        # Client closed the connection.
-        if received_file_name == b"":
-            return Outcome.DISCONNECTED
-        try:
-            received_file_name = received_file_name.decode("utf-8")
-        except UnicodeDecodeError as e:
-            msg = "Invalid filename encoding received."
-            raise ConnectionError(msg) from e
-
-        received_file = received_file_name.strip()  # strip padding
+        received_file_name = receive_name_and_name_length(conn)
+        received_file = received_file_name
         file_accept = ask_to_accept_file(received_file)
         if file_accept == "Quit" or file_accept is None:
             return Outcome.QUIT
@@ -154,7 +151,7 @@ def receive_file(conn: Connection,
             return save_file(conn, addr, destination, received_file)
         print("File Denied.")
         conn.sendall(b"0")
-    except OSError as e:
+    except (OSError, ValueError) as e:
         print(f"Transfer failed: {e}")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
@@ -164,8 +161,8 @@ def receive_folder(conn: Connection,
                    addr: tuple[str, int]) -> Outcome:
     """Receive every file in a folder."""
     try:
-        folder_name = recv_exactly(conn, 100).decode("utf-8").strip()
-        file_count = parse_file_size(recv_exactly(conn, 100))
+        folder_name = receive_name_and_name_length(conn)
+        file_count = parse_bytes_to_int(recv_exactly(conn, 100))
         folder_accept = ask_to_accept_file(f"{folder_name} ({file_count} files)")
         if folder_accept == "Quit" or folder_accept is None:
             return Outcome.QUIT
@@ -180,7 +177,7 @@ def receive_folder(conn: Connection,
                         break
                     if marker != FILE_MARKER:
                         return Outcome.DISCONNECTED
-                    file_name = recv_exactly(conn, 100).decode("utf-8").strip()
+                    file_name = receive_name_and_name_length(conn)
                     file = save_file(conn, addr, destination, file_name)
                     if file != Outcome.CONTINUE:
                         return file

@@ -22,13 +22,6 @@ class FakeSocket:
         """Return the next saved reply."""
         return self.replies.pop(0)
 
-def test_client_filename_length_too_long(tmp_path: Path,
-                                            capsys: pytest.CaptureFixture[str]):
-    note = tmp_path / ("a" * 101)
-    note.write_bytes(b"hello")
-    reply = FakeSocket([])
-    assert send_file(reply, note, "test") is True
-    assert "Filename too long. Maximum is 100 bytes." in capsys.readouterr().out
 
 def test_client_send_file_permissions_denied(tmp_path: Path,
                                             capsys: pytest.CaptureFixture[str]):

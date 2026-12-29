@@ -8,6 +8,7 @@ from main import Outcome
 from network import recv_exactly
 from receiver import receive_file, receive_transfer
 from sender import send_file, send_folder
+from transfer import send_name_and_name_length
 
 
 class FakePrompt:
@@ -22,10 +23,12 @@ class FakePrompt:
         return self.answer
 
 
-def test_transfer_verified(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+@pytest.mark.parametrize("name", ["note.txt", "a" * 150])
+def test_transfer_verified(tmp_path: Path, name: str,
+                           monkeypatch: pytest.MonkeyPatch):
     client, server = socket.socketpair()
     with client, server:
-        note = tmp_path / "note.txt"
+        note = tmp_path / name
         note.write_bytes(b"hello")
         destination = tmp_path / "dest"
         destination.mkdir()
@@ -40,7 +43,7 @@ def test_transfer_verified(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             outcome = future.result(timeout=5)
         assert sent is True
         assert outcome is Outcome.CONTINUE
-        assert (destination / "note.txt").read_bytes() == b"hello"
+        assert (destination / name).read_bytes() == b"hello"
 
 def test_transfer_resumes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     client, server = socket.socketpair()
@@ -122,7 +125,7 @@ def test_transfer_denied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             lambda *_args, **_kwargs: FakePrompt("Decline"),
         )
         with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(receive_file, server, ("127.0.0.1", 0))
+            future = pool.submit(receive_transfer, server, ("127.0.0.1", 0))
             sent = send_file(client, note, "test")
             outcome = future.result(timeout=5)
         assert sent is True
@@ -149,7 +152,7 @@ def test_transfer_accepted_file_corrupted(
             lambda *_args, **_kwargs: (5, b"\x00" * 32),
         )
         with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(receive_file, server, ("127.0.0.1", 0))
+            future = pool.submit(receive_transfer, server, ("127.0.0.1", 0))
             sent = send_file(client, note, "test")
             outcome = future.result(timeout=5)
         out = capsys.readouterr().out
@@ -172,7 +175,7 @@ def test_transfer_disconnected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         )
         with ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(receive_file, server, ("127.0.0.1", 0))
-            client.sendall(b"note.txt".ljust(100))
+            send_name_and_name_length(client, "note.txt")
             recv_exactly(client, 1)
             client.sendall(b"5".ljust(100))
             client.sendall(b"\x00" * 32)
@@ -190,7 +193,7 @@ def test_transfer_quit(monkeypatch: pytest.MonkeyPatch):
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Quit"),
         )
-        client.sendall(b"note.txt".ljust(100))
+        send_name_and_name_length(client, "note.txt")
         outcome = receive_file(server, ("127.0.0.1", 0))
         assert outcome is Outcome.QUIT
 
@@ -206,7 +209,7 @@ def test_transfer_filename_outside_folder(tmp_path: Path,
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
         )
-        client.sendall(b"..".ljust(100))
+        send_name_and_name_length(client, "..")
         outcome = receive_file(server, ("127.0.0.1", 0))
         out = capsys.readouterr().out
         assert recv_exactly(client, 1) == b"0"
@@ -226,7 +229,7 @@ def test_transfer_folder_not_writable(tmp_path: Path,
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
         )
-        client.sendall(b"note.txt".ljust(100))
+        send_name_and_name_length(client, "note.txt")
         outcome = receive_file(server, ("127.0.0.1", 0))
         out = capsys.readouterr().out
         assert recv_exactly(client, 1) == b"0"
@@ -245,7 +248,7 @@ def test_transfer_invalid_filesize(tmp_path: Path, filesize: bytes,
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
         )
-        client.sendall(b"note.txt".ljust(100))
+        send_name_and_name_length(client, "note.txt")
         client.sendall(filesize.ljust(100))
         outcome = receive_file(server, ("127.0.0.1", 0))
         assert recv_exactly(client, 1) == b"1"

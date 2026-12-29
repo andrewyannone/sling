@@ -75,5 +75,3 @@ python3 -m pytest
 - Only use it on a trusted local network.
 
 - The server handles one client at a time. 
-
-- Filenames max out at 100 bytes. 
