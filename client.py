@@ -45,6 +45,10 @@ if __name__ == "__main__":
         print("Connection timed out.")
         client_object.close()
         sys.exit(1)
+    except OSError:
+        print("Could not connect.")
+        client_object.close()
+        sys.exit(1)
     code = input("Please input the code: ").encode("utf-8").ljust(100)
     try:
         client_object.sendall(code)
