@@ -41,6 +41,10 @@ if __name__ == "__main__":
         print("Certificate verify failed.")
         client_object.close()
         sys.exit(1)
+    except TimeoutError:
+        print("Connection timed out.")
+        client_object.close()
+        sys.exit(1)
     code = input("Please input the code: ").encode("utf-8").ljust(100)
     client_object.sendall(code)
     answer = recv_exactly(client_object, 1)
