@@ -12,34 +12,38 @@ sling is an airdrop style cli tool for sending files or folders from  client to 
 7. Client asks if user wants to send more files or folders. If yes, repeats steps 2-5, if no, client closes the connection.
 
 ## Setup
-Requires Python 3.14 or newer and openssl.
-1. Make a virtual environment
+Requires Python 3.14 or newer and openssl. Do this on both computers. 
+
+1. Clone Sling and cd into folder.
 
 ```bash
-python3 -m venv .venv
+git clone https://github.com/andrewyannone/sling.git
+cd sling
 ```
 
-2. Turn on virtual environment
+2. Make a virtual environment
+
+```bash
+python3.14 -m venv .venv
+```
+
+3. Turn on virtual environment
 
 ```bash
 source .venv/bin/activate
 ```
 
-3. Install dependencies
+4. Install dependencies
 
 ```bash
 pip install questionary rich
 ```
 
 ## How to run
-Create a file to send, type some text
-in it and save.
 
-```bash
-nano send.txt
-```
-
+### On the receiving computer
 Open a terminal and start the server.
+
 ```bash
 python3 main.py
 ```
@@ -49,14 +53,36 @@ The first time it runs, the server makes two files in the sling folder:
 is on another computer, copy this file to its sling folder.
 - `key.pem` is private. Never share it.
 
-Open a second terminal and start the client and type in the code from the server terminal.
+### On the sending computer
+In a new terminal, turn on the virtual environment.
 
- In the server terminal, use the arrow keys to choose **Accept**, **Decline** or **Quit**, then press Enter.
+```bash
+source .venv/bin/activate
+```
+
+Create a file to send, type some text in it and save.
+
+```bash
+nano send.txt
+```
+
+Connect to the receiving computer and send the file.
+
 ```bash
 python3 client.py <server address> <file or folder>
 ```
 
+For example:
+
+```bash
+python3 client.py other-mac.local send.txt
+```
+
 For the server address, use the server computer's name. Run `hostname` on the server to see it. An IP address won't work, because the certificate is made for the name.
+
+Type in the code from the receiver terminal.
+
+ Back in the receiving terminal, use the arrow keys to choose **Accept**, **Decline** or **Quit**, then press Enter.
 
 ## Running the tests
 Install the test tools. 
