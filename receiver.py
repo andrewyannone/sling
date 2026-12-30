@@ -1,6 +1,7 @@
 """Receive files sent by the client."""
 
 import secrets
+import threading
 from enum import Enum, auto
 from pathlib import Path
 from typing import BinaryIO
@@ -18,6 +19,7 @@ from transfer import (
     receive_name_and_name_length,
 )
 
+prompt_lock = threading.Lock()
 
 class Outcome(Enum):
     """Tell server what to do after receive_file finishes."""
@@ -143,11 +145,13 @@ def receive_file(conn: Connection,
     try:
         received_file_name = receive_name_and_name_length(conn)
         received_file = received_file_name
-        file_accept = ask_to_accept_file(received_file)
+        with prompt_lock:
+            file_accept = ask_to_accept_file(received_file)
+            if file_accept == "Accept":
+                destination = ask_folder_path()
         if file_accept == "Quit" or file_accept is None:
             return Outcome.QUIT
         if file_accept == "Accept":
-            destination = ask_folder_path()
             return save_file(conn, addr, destination, received_file)
         print("File Denied.")
         conn.sendall(b"0")
@@ -163,11 +167,13 @@ def receive_folder(conn: Connection,
     try:
         folder_name = receive_name_and_name_length(conn)
         file_count = parse_bytes_to_int(recv_exactly(conn, 100))
-        folder_accept = ask_to_accept_file(f"{folder_name} ({file_count} files)")
+        with prompt_lock:
+            folder_accept = ask_to_accept_file(f"{folder_name} ({file_count} files)")
+            if folder_accept == "Accept":
+                destination = ask_folder_path()
         if folder_accept == "Quit" or folder_accept is None:
             return Outcome.QUIT
         if folder_accept == "Accept":
-            destination = ask_folder_path()
             conn.sendall(b"1")
             with folder_progress() as progress:
                 task = progress.add_task("Receiving folder...", total=file_count)

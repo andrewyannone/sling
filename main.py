@@ -8,12 +8,39 @@ sha-256 fingerprint.
 import secrets
 import socket
 import ssl
+import threading
 
 from certificate import make_certificate
 from receiver import Outcome, check_code, receive_transfer
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
 # size (100 B, space-padded), SHA-256 digest (32 B), file bytes.
+quitting = threading.Event()
+def handle_client(conn: socket.socket, addr: tuple[str, int],
+                context: ssl.SSLContext, code: str) -> None:
+    """Handle the client."""
+    try:
+        conn = context.wrap_socket(conn, server_side=True)
+        if not check_code(conn, code):
+            print("Code authentication failed.")
+            conn.sendall(b"0")
+            conn.close()
+            return
+        conn.sendall(b"1")
+        print("Got connection from", addr)
+    except ssl.SSLError:
+        print("Connection not secure.")
+        return
+    except ConnectionError:
+        print("Client disconnected.")
+        conn.close()
+        return
+    receiver = Outcome.CONTINUE
+    while receiver == Outcome.CONTINUE:
+        receiver = receive_transfer(conn, addr)
+    conn.close()
+    if receiver == Outcome.QUIT:
+        quitting.set()
 
 if __name__ == "__main__":
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
@@ -26,35 +53,17 @@ if __name__ == "__main__":
     port = 5555  # must match client.py
     server_object.bind((host, port))
     server_object.listen(1)
-    # Serve one client at a time.
-    server_active = True
+    server_object.settimeout(1)
     code = secrets.token_hex(3)
     print(f"Code: {code}")
     try:
-        while server_active:
-            conn, addr = server_object.accept()
+        while not quitting.is_set():
             try:
-                conn = context.wrap_socket(conn, server_side=True)
-                if not check_code(conn, code):
-                    print("Code authentication failed.")
-                    conn.sendall(b"0")
-                    conn.close()
-                    continue
-                conn.sendall(b"1")
-                print("Got connection from", addr)
-            except ssl.SSLError:
-                print("Connection not secure.")
+                conn, addr = server_object.accept()
+            except TimeoutError:
                 continue
-            except ConnectionError:
-                print("Client disconnected.")
-                conn.close()
-                continue
-            receiver = Outcome.CONTINUE
-            while receiver == Outcome.CONTINUE:
-                receiver = receive_transfer(conn, addr)
-            conn.close()
-            if receiver == Outcome.QUIT:
-                server_active = False
+            threading.Thread(target=handle_client,
+                              args=(conn, addr, context, code)).start()
     except KeyboardInterrupt:
         print("Server closed.")
     server_object.close()

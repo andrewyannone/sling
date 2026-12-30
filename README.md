@@ -98,6 +98,4 @@ python3 -m pytest
 ```
 
 ## Limitations
-- Only use it on a trusted local network.
-
-- The server handles one client at a time. 
+- There is no limit on sign-in code guesses. Only use it on a trusted local network, not over the internet.
