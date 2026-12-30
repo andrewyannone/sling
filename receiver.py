@@ -9,7 +9,7 @@ from typing import BinaryIO
 from hashing import file_size_and_digest
 from network import Connection, recv_exactly
 from paths import contained_path, unique_path
-from progress import file_progress, folder_progress
+from progress import file_progress
 from prompts import ask_folder_path, ask_to_accept_file
 from transfer import (
     FILE_MARKER,
@@ -182,19 +182,19 @@ def receive_folder(conn: Connection,
             return Outcome.QUIT
         if folder_accept == "Accept":
             conn.sendall(b"1")
-            with folder_progress() as progress:
-                task = progress.add_task("Receiving folder...", total=file_count)
-                while True:
-                    marker = recv_exactly(conn, 1)
-                    if marker == FOLDER_END:
-                        break
-                    if marker != FILE_MARKER:
-                        return Outcome.DISCONNECTED
-                    file_name = receive_name_and_name_length(conn)
-                    file = save_file(conn, addr, destination, file_name)
-                    if file != Outcome.CONTINUE:
-                        return file
-                    progress.update(task, advance=1)
+            file_number = 0
+            while True:
+                marker = recv_exactly(conn, 1)
+                if marker == FOLDER_END:
+                    break
+                if marker != FILE_MARKER:
+                    return Outcome.DISCONNECTED
+                file_name = receive_name_and_name_length(conn)
+                file_number += 1
+                print(f"File {file_number} of {file_count}: {file_name}")
+                file = save_file(conn, addr, destination, file_name)
+                if file != Outcome.CONTINUE:
+                    return file
 
         else:
             print("Folder Denied.")
