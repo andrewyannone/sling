@@ -6,6 +6,7 @@ from network import Connection, recv_exactly
 FILE_MARKER = b"F"
 FOLDER_MARKER = b"D"
 FOLDER_END = b"E"
+MAX_FILENAME_LENGTH = 1024
 
 def parse_bytes_to_int(raw_size: bytes) -> int:
     """Convert raw file size bytes to an integer.
@@ -33,6 +34,9 @@ def receive_name_and_name_length(conn: Connection) -> str:
             msg = "Client disconnected."
             raise ConnectionError(msg)
     len_name = parse_bytes_to_int(len_name)
+    if len_name > MAX_FILENAME_LENGTH:
+          msg = "Filename too long."
+          raise ValueError(msg)
     file_name = recv_exactly(conn, len_name)
     if file_name == b"":
                 msg = "Client disconnected."
