@@ -46,15 +46,22 @@ def receive_file_contents(conn: Connection, file: BinaryIO,
     Return the number of bytes that did not arrive
     or 0 if the file is complete.
     """
-    with file_progress() as progress:
-        task = progress.add_task("Receiving file...", total=bytes_left)
+    progress = file_progress()
+    task = progress.add_task("Receiving file...", total=bytes_left)
+    try:
         while bytes_left != 0:
+            if prompt_lock.locked():
+                progress.stop()
+            else:
+                progress.start()
             data = recv_exactly(conn, (min(1024, bytes_left)))
             file.write(data)
             if not data:
                 break
             bytes_left -= len(data)
             progress.update(task, advance=len(data))
+    finally:
+        progress.stop()
     return bytes_left
 
 def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
