@@ -1,7 +1,6 @@
 """Receive files sent by the client."""
 
 import secrets
-import threading
 from enum import Enum, auto
 from pathlib import Path
 from typing import BinaryIO
@@ -10,7 +9,13 @@ from hashing import file_size_and_digest
 from network import Connection, recv_exactly
 from paths import contained_path, unique_path
 from progress import file_progress
-from prompts import ask_folder_path, ask_to_accept_file
+from prompts import (
+    ask_folder_path,
+    ask_to_accept_file,
+    prompt_lock,
+    say,
+    say_held_messages,
+)
 from transfer import (
     FILE_MARKER,
     FOLDER_END,
@@ -19,7 +24,6 @@ from transfer import (
     receive_name_and_name_length,
 )
 
-prompt_lock = threading.Lock()
 
 class Outcome(Enum):
     """Tell server what to do after receive_file finishes."""
@@ -88,11 +92,11 @@ def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
 
 def decline_transfer(conn: Connection) -> Outcome:
     """Decline the transfer from the client."""
-    print("Transfer declined: Permission denied.")
+    say("Transfer declined: Permission denied.")
     try:
         conn.sendall(b"0")
     except ConnectionError:
-        print("Client disconnected before receiving the decline.")
+        say("Client disconnected before receiving the decline.")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
 
@@ -114,24 +118,24 @@ def save_file(conn: Connection, addr: tuple[str, int],
             len_part_size = str(part_size).ljust(100).encode("utf-8")
             conn.sendall(len_part_size)
             transfer_accepted = True
-            print("Receiving...")
+            say("Receiving...")
             fingerprint = receive_file_and_fingerprint(conn, addr, file, part_size)
 
         # Verify only after the file is closed and flushed.
-        print("Done Receiving.")
+        say("Done Receiving.")
         file_verified = verify_file(part_file, fingerprint)
         if file_verified:
-            print("Verified.")
+            say("Verified.")
             file_received_path = None
             part_file.rename(received_file)
             conn.sendall(b"1")
         else:
-            print("Corrupted File.")
+            say("Corrupted File.")
             Path(file_received_path).unlink()
             conn.sendall(b"0")
 
     except ValueError as e:
-        print(f"Transfer declined: {e}")
+        say(f"Transfer declined: {e}")
         conn.sendall(b"0")
         return Outcome.CONTINUE
 
@@ -142,7 +146,7 @@ def save_file(conn: Connection, addr: tuple[str, int],
             and not transfer_accepted
         ):
             return decline_transfer(conn)
-        print(f"Transfer failed: {e}")
+        say(f"Transfer failed: {e}")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
 
@@ -156,14 +160,15 @@ def receive_file(conn: Connection,
             file_accept = ask_to_accept_file(received_file)
             if file_accept == "Accept":
                 destination = ask_folder_path()
+            say_held_messages()
         if file_accept == "Quit" or file_accept is None:
             return Outcome.QUIT
         if file_accept == "Accept":
             return save_file(conn, addr, destination, received_file)
-        print("File Denied.")
+        say("File Denied.")
         conn.sendall(b"0")
     except (OSError, ValueError) as e:
-        print(f"Transfer failed: {e}")
+        say(f"Transfer failed: {e}")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
 
@@ -178,6 +183,7 @@ def receive_folder(conn: Connection,
             folder_accept = ask_to_accept_file(f"{folder_name} ({file_count} files)")
             if folder_accept == "Accept":
                 destination = ask_folder_path()
+            say_held_messages()
         if folder_accept == "Quit" or folder_accept is None:
             return Outcome.QUIT
         if folder_accept == "Accept":
@@ -191,16 +197,16 @@ def receive_folder(conn: Connection,
                     return Outcome.DISCONNECTED
                 file_name = receive_name_and_name_length(conn)
                 file_number += 1
-                print(f"File {file_number} of {file_count}: {file_name}")
+                say(f"File {file_number} of {file_count}: {file_name}")
                 file = save_file(conn, addr, destination, file_name)
                 if file != Outcome.CONTINUE:
                     return file
 
         else:
-            print("Folder Denied.")
+            say("Folder Denied.")
             conn.sendall(b"0")
     except (OSError, ValueError) as e:
-        print(f"Transfer failed: {e}")
+        say(f"Transfer failed: {e}")
         return Outcome.DISCONNECTED
     return Outcome.CONTINUE
 
@@ -215,6 +221,6 @@ def receive_transfer(conn: Connection,
         return receive_file(conn, addr)
     if marker == FOLDER_MARKER:
         return receive_folder(conn, addr)
-    print("Protocol Error.")
+    say("Protocol Error.")
     return Outcome.DISCONNECTED
 

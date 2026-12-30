@@ -11,6 +11,7 @@ import ssl
 import threading
 
 from certificate import make_certificate
+from prompts import say
 from receiver import Outcome, check_code, receive_transfer
 
 # Protocol (must match client.py): name (100 B, space-padded), y/n reply,
@@ -22,17 +23,17 @@ def handle_client(conn: socket.socket, addr: tuple[str, int],
     try:
         conn = context.wrap_socket(conn, server_side=True)
         if not check_code(conn, code):
-            print("Code authentication failed.")
+            say("Code authentication failed.")
             conn.sendall(b"0")
             conn.close()
             return
         conn.sendall(b"1")
-        print("Got connection from", addr)
+        say(f"Got connection from {addr}")
     except ssl.SSLError:
-        print("Connection not secure.")
+        say("Connection not secure.")
         return
     except ConnectionError:
-        print("Client disconnected.")
+        say("Client disconnected.")
         conn.close()
         return
     receiver = Outcome.CONTINUE
