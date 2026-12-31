@@ -34,8 +34,10 @@ class Outcome(Enum):
 
 def check_code(conn: Connection, code: str) -> bool:
     """Compare the authentication code."""
-    code_receive = recv_exactly(conn, 100).strip()
-    return secrets.compare_digest(code_receive, code.encode("utf-8"))
+    code_receive = recv_exactly(conn, 100)
+    if code_receive == b"":
+        raise ConnectionError
+    return secrets.compare_digest(code_receive.strip(), code.encode("utf-8"))
 
 def verify_file(received_file: Path, fingerprint: bytes) -> bool:
     """Verify a file's fingerprint."""

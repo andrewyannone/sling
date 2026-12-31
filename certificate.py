@@ -1,6 +1,8 @@
 """Helper for creating a certificate."""
 
+import hashlib
 import socket
+import ssl
 import subprocess
 from pathlib import Path
 
@@ -23,3 +25,8 @@ def make_certificate() -> None:
     ],
     check=True,
 )
+
+def certificate_fingerprint(certificate: str) -> str:
+    """Return a short fingerprint of a certificate."""
+    certificate_bytes = ssl.PEM_cert_to_DER_cert(certificate)
+    return hashlib.sha256(certificate_bytes).hexdigest()[:16]

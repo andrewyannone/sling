@@ -9,9 +9,11 @@ want to send more files and repeats the steps if yes.
 import socket
 import ssl
 import sys
+from pathlib import Path
 
 import questionary
 
+from certificate import certificate_fingerprint
 from network import recv_exactly
 from paths import existing_file, expand_path
 from sender import send_file, send_folder
@@ -21,12 +23,26 @@ if __name__ == "__main__":
     if len(sys.argv) < MIN_SYS_ARGV_LENGTH:
         print("Usage: python3 client.py <server address> <file>")
         sys.exit(1)
-    context = ssl.create_default_context(cafile="cert.pem")
     client_object = socket.socket(family=socket.AF_INET, type=socket.SOCK_STREAM)
     host = sys.argv[1]
     file_name = expand_path(sys.argv[2])
     port = 5555
+    saved_certificate = Path("receivers") / f"{host}.pem"
     try:
+        if not saved_certificate.exists():
+            certificate = ssl.get_server_certificate((host, port))
+            print(f"First time connecting to {host}.")
+            print(f"Fingerprint: {certificate_fingerprint(certificate)}")
+            trusted = questionary.confirm(
+                "Does it match the receiver's screen?", default=False,
+            ).ask()
+            if not trusted:
+                print("Receiver not trusted.")
+                client_object.close()
+                sys.exit(1)
+            saved_certificate.parent.mkdir(exist_ok=True)
+            saved_certificate.write_text(certificate)
+        context = ssl.create_default_context(cafile=saved_certificate)
         client_object.connect((host, port))
         client_object = context.wrap_socket(client_object, server_hostname=host)
     except ConnectionRefusedError:

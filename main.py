@@ -9,8 +9,9 @@ import secrets
 import socket
 import ssl
 import threading
+from pathlib import Path
 
-from certificate import make_certificate
+from certificate import certificate_fingerprint, make_certificate
 from prompts import say
 from receiver import Outcome, check_code, receive_transfer
 
@@ -57,6 +58,8 @@ if __name__ == "__main__":
     server_object.settimeout(1)
     code = secrets.token_hex(3)
     print(f"Code: {code}")
+    fingerprint = certificate_fingerprint(Path("cert.pem").read_text())
+    print(f"Fingerprint: {fingerprint}")
     try:
         while not quitting.is_set():
             try:
