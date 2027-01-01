@@ -54,7 +54,8 @@ if __name__ == "__main__":
         client_object.close()
         sys.exit(1)
     except ssl.SSLCertVerificationError:
-        print("Certificate verify failed.")
+        print("Certificate does not match receiver. If this is a trusted device,",
+              f"delete {saved_certificate} and reconnect.")
         client_object.close()
         sys.exit(1)
     except TimeoutError:
@@ -92,7 +93,6 @@ if __name__ == "__main__":
             connected = send_file(client_object, file_name, host)
         if not connected:
             break
-        # Basename only, space-padded to 100 bytes.
         more_files = questionary.select(
             "Anything else to send?",
             choices=["Send more files", "Finish"],
