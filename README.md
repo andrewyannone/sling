@@ -49,8 +49,7 @@ python3 main.py
 ```
 
 The first time it runs, the server makes two files in the sling folder:
-- `cert.pem ` lets the client check it's talking to the right server. If the client
-is on another computer, copy this file to its sling folder.
+- `cert.pem ` lets the client check it's talking to the right server. 
 - `key.pem` is private. Never share it.
 
 ### On the sending computer
@@ -79,6 +78,8 @@ python3 client.py other-mac.local send.txt
 ```
 
 For the server address, use the server computer's name. Run `hostname` on the server to see it. An IP address won't work, because the certificate is made for the name.
+
+The first time you connect, Sling shows a fingerprint. Check that it matches the one on the receiver's screen, then choose yes.
 
 Type in the code from the receiver terminal.
 
