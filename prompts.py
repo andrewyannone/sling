@@ -28,14 +28,26 @@ def say_held_messages() -> None:
     while held_messages:
         print(held_messages.pop(0))
 
+prompt_style = questionary.Style([
+    ("completion-menu", "bg:#2b2b2b #dddddd"),
+    ("completion-menu.completion.current", "noreverse bg:#555555 #ffffff"),
+])
+
 def ask_to_accept_file(received_file: str) -> str | None:
     """Ask user to accept or decline the file or quit."""
     return questionary.select(
     f"Accept {received_file}?",
     choices=["Accept", "Decline", "Quit"],
-    ).ask()
+    style=prompt_style).ask()
 
-def ask_folder_path() -> Path:
+def ask_folder_path() -> Path | None:
     """Ask user where to save the file."""
-    destination = folder_path(input("Where do you want to save?"))
+    typed_path = questionary.path(
+        "Where do you want to save?",
+        only_directories=True,
+        style=prompt_style,
+        ).ask()
+    if typed_path is None:
+        return None
+    destination = folder_path(typed_path)
     return existing_folder(destination)

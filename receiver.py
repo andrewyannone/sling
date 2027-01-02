@@ -166,6 +166,8 @@ def receive_file(conn: Connection,
         if file_accept == "Quit" or file_accept is None:
             return Outcome.QUIT
         if file_accept == "Accept":
+            if destination is None:
+                return Outcome.QUIT
             return save_file(conn, addr, destination, received_file)
         say("File Denied.")
         conn.sendall(b"0")
@@ -189,6 +191,8 @@ def receive_folder(conn: Connection,
         if folder_accept == "Quit" or folder_accept is None:
             return Outcome.QUIT
         if folder_accept == "Accept":
+            if destination is None:
+                return Outcome.QUIT
             conn.sendall(b"1")
             file_number = 0
             while True:

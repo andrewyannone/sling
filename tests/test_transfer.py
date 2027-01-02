@@ -32,7 +32,10 @@ def test_transfer_verified(tmp_path: Path, name: str,
         note.write_bytes(b"hello")
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -53,7 +56,10 @@ def test_transfer_resumes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         destination = tmp_path / "dest"
         destination.mkdir()
         (destination / "note.txt.part").write_bytes(b"hel")
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -75,7 +81,10 @@ def test_transfer_deletes_bad_part(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         destination = tmp_path / "dest"
         destination.mkdir()
         (destination / "note.txt.part").write_bytes(b"hellothere")
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -98,7 +107,10 @@ def test_transfer_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         note.write_bytes(b"hello")
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -119,7 +131,10 @@ def test_transfer_denied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         note.write_bytes(b"hello")
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Decline"),
@@ -142,7 +157,10 @@ def test_transfer_accepted_file_corrupted(
         note.write_bytes(b"hello")
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -168,7 +186,10 @@ def test_transfer_disconnected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     with client, server:
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -204,7 +225,10 @@ def test_transfer_filename_outside_folder(tmp_path: Path,
     with client, server:
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -224,7 +248,10 @@ def test_transfer_folder_not_writable(tmp_path: Path,
         destination = tmp_path / "dest"
         destination.mkdir()
         destination.chmod(0)
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
@@ -243,7 +270,10 @@ def test_transfer_invalid_filesize(tmp_path: Path, filesize: bytes,
     with client, server:
         destination = tmp_path / "dest"
         destination.mkdir()
-        monkeypatch.setattr("builtins.input", lambda _: str(destination))
+        monkeypatch.setattr(
+            "prompts.questionary.path",
+            lambda *_args, **_kwargs: FakePrompt(str(destination)),
+        )
         monkeypatch.setattr(
             "prompts.questionary.select",
             lambda *_args, **_kwargs: FakePrompt("Accept"),
