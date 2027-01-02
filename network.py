@@ -1,5 +1,6 @@
 """Helper for reading from a connection."""
 
+import socket
 from typing import Protocol
 
 
@@ -23,3 +24,10 @@ def recv_exactly(conn: Connection, size: int) -> bytes:
             return b""
         data += piece
     return data
+
+def computer_name(ip: str) -> str:
+    """Return host name or plain ip if none available."""
+    try:
+        return socket.gethostbyaddr(ip)[0]
+    except socket.herror:
+        return ip

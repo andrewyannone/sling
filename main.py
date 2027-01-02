@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 
 from certificate import certificate_fingerprint, make_certificate
+from network import computer_name
 from prompts import say
 from receiver import Outcome, check_code, receive_transfer
 
@@ -29,7 +30,7 @@ def handle_client(conn: socket.socket, addr: tuple[str, int],
             conn.close()
             return
         conn.sendall(b"1")
-        say(f"Got connection from {addr}")
+        say(f"Got connection from {computer_name(addr[0])}")
     except ssl.SSLError:
         say("Connection not secure.")
         return

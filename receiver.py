@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from hashing import file_size_and_digest
-from network import Connection, recv_exactly
+from network import Connection, computer_name, recv_exactly
 from paths import contained_path, unique_path
 from progress import file_progress
 from prompts import (
@@ -75,7 +75,7 @@ def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
     """Receive the file and fingerprint from the client."""
     file_size = recv_exactly(conn, 100)
     if file_size == b"":
-        msg = f"Client {addr} disconnected."
+        msg = f"Client {computer_name(addr[0])} disconnected."
         raise ConnectionError(msg)
     try:
         file_size = parse_bytes_to_int(file_size)
@@ -88,7 +88,7 @@ def receive_file_and_fingerprint(conn: Connection, addr: tuple[str, int],
     bytes_left = receive_file_contents(conn, file, bytes_left)
     # Incomplete transfer: discard the partial file.
     if bytes_left:
-        msg = f"Client {addr} disconnected."
+        msg = f"Client {computer_name(addr[0])} disconnected."
         raise ConnectionError(msg)
     return fingerprint
 
