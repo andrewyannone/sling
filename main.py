@@ -34,7 +34,6 @@ def handle_client(conn: socket.socket, addr: tuple[str, int],
         say("Connection not secure.")
         return
     except ConnectionError:
-        say("Client disconnected.")
         conn.close()
         return
     receiver = Outcome.CONTINUE
